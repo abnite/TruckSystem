@@ -1,0 +1,85 @@
+@model TmsTruckDailyAssignment
+
+@{
+    ViewBag.Title = "Assign Truck to Terminal";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck"></i> Assign Truck
+        <small>Daily terminal assignment</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">New Assignment</h3>
+                </div>
+                <form asp-action="Create" method="post">
+                    <div class="box-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        
+                        <div class="form-group">
+                            <label asp-for="TmsTruckRegisterId" class="control-label">Truck No</label>
+                            <select asp-for="TmsTruckRegisterId" class="form-control select2">
+                                <option value="">-- Select Truck --</option>
+                                @foreach (var i in ViewBag.Trucks)
+                                {
+                                    <option value="@i.Id">@i.TruckNo</option>
+                                }
+                            </select>
+                            <span asp-validation-for="TmsTruckRegisterId" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label asp-for="UnitId" class="control-label">Terminal</label>
+                            <select asp-for="UnitId" class="form-control select2">
+                                <option value="">-- Select Terminal --</option>
+                                @foreach (var i in ViewBag.Terminals)
+                                {
+                                    <option value="@i.UnitID">@i.UnitName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="UnitId" class="text-danger"></span>
+                        </div>
+                        <div class="form-group">
+                            <label asp-for="AssignmentDate" class="control-label"></label>
+                            <input type="date" asp-for="AssignmentDate" class="form-control" value="@DateTime.Now"/>
+                            <span asp-validation-for="AssignmentNotes" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label asp-for="AssignmentNotes" class="control-label"></label>
+                            <textarea asp-for="AssignmentNotes" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="AssignmentNotes" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Assign Truck
+                        </button>
+                        <a asp-action="Index" class="btn btn-default">
+                            <i class="fa fa-arrow-left"></i> Back to List
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                
+            });
+        });
+    </script>
+}

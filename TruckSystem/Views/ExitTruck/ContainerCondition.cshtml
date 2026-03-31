@@ -1,0 +1,205 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ContainerConditionSubmissionViewModel
+
+@{
+    ViewBag.Title = "Container Conditioning";
+    Layout = "_Layout";
+
+    int TruckId = ViewBag.TruckId;
+
+    var getTruckEntry = await Db.TruckEntries.Where(i => i.TruckEntryId == TruckId).FirstOrDefaultAsync();
+    var getConditions = await Db.conditionalTypes.Where(i=>i.IsDeleted==false).ToListAsync();
+    
+
+       var getContainers = await Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId).ToListAsync();
+    
+    
+    
+}
+
+<section class="content-header">
+    <h1>
+        Container Condition 
+        <small> </small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-car"></i> Container Condition </h3>
+        </div>
+        <div class="box-body">
+            <form id="containerForm">
+                <input type="hidden" id="truckIdField" value="@ViewBag.TruckId" />
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="containerNumber">Container Number</label>
+                            <select class="form-control" required="required" id="containerNumber">
+                                <!-- Populate options here -->
+                                <option selected="selected" value="">Select Container</option>
+
+                                @foreach (var container in getContainers)
+                                {
+                                    <option value=@container.AssignmentID>@container.containerNo</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="condition">Condition</label>
+                            <select class="form-control" id="condition">
+                                <!-- Populate options here -->
+                                <option selected="selected" value="">Select Condition</option>
+                                @foreach (var condition in getConditions)
+                                {
+                                    <option value=@condition.conditionTypeID>@condition.conditionType</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="containerPart">Container Part</label>
+                            <select class="form-control" id="containerPart">
+                                <!-- Populate options here -->
+                                <option selected="selected" value="">Select Part of Container</option>
+                                <option value="Back">Back</option>
+                                <option value="Bottom">Bottom</option>
+                                <option value="Front">Front</option>
+                                <option value="Inside">Inside</option>
+                                <option value="Left Side">Left Side</option>
+                                <option value="Right Side">Right Side</option>
+                                <option value="Top">Top</option>
+                                <option value="All Over">All Over</option>
+                                <option value="All Sides">All Sides</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="description">Severity</label>
+                        
+                        <select type="text" class="form-control" id="severity">
+                            <option value="">Select Severity</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="description">Damage Description</label>
+                        <textarea class="form-control" id="description"></textarea>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" id="addRow">Add</button>
+            </form>
+            <table class="table" id="containerTable">
+                <thead>
+                <tr>
+                    <th>Container Number</th>
+                    <th>Condition</th>
+                    <th>Container Part</th>
+                    <th>Severity</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-success" id="submitAll">Submit All</button>
+        </div>
+        
+    </div>
+</section>
+
+
+<!--<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>-->
+ <script src="~/bower_components/jquery/dist/jquery.min.js" integrity=""></script>
+<script>
+$(document).ready(function () {
+    $('#addRow').click(function () {
+        var containerNumber = $('#containerNumber option:selected').text();
+         var containerId = $('#containerNumber').val(); 
+        var condition = $('#condition option:selected').text();
+        var conditionId = $('#condition').val();  // Get the selected condition ID
+        var containerPart = $('#containerPart option:selected').text();
+        var description=$('#description').val();
+        var severity=$('#severity option:selected').text();
+
+        var newRow = '<tr><td data-id="' + containerId + '">' + containerNumber + '</td><td data-id="' + conditionId + '">'
+         + condition + '</td><td>' + containerPart +'</td><td data-id="' + severity+ '">'+ severity + '</td><td data-id="' + description+ '">'+ description 
+         +'</td><td><button type="button" class="btn btn-danger deleteRow">Delete</button></td></tr>';
+        $('#containerTable tbody').append(newRow);
+    });
+
+    // Event delegation to handle dynamically created rows
+    $('#containerTable').on('click', '.deleteRow', function () {
+        $(this).closest('tr').remove();
+    });
+
+   /* $('#submitAll').click(function () {
+        var containerData = [];
+        $('#containerTable tbody tr').each(function () {
+            var row = $(this);
+            containerData.push({
+                containerNumber: row.find('td:eq(0)').text(),
+                condition: row.find('td:eq(1)').text(),
+                containerPart: row.find('td:eq(2)').text()
+            });
+        });
+
+        $.ajax({
+            type: 'POST',
+            url: '@Url.Action("SubmitContainerCondition", "ExitTruck")',
+            contentType: 'application/json',
+            data: JSON.stringify(containerData),
+            success: function (response) {
+                alert('Data submitted!');
+            },
+            error: function () {
+                alert('Error submitting data.');
+            }
+        });
+    });
+});*/
+$('#submitAll').click(function () {
+    var truckId = $('#truckIdField').val();  // Retrieve the value of the hidden field
+
+    var containerData = [];
+    $('#containerTable tbody tr').each(function () {
+        var row = $(this);
+        containerData.push({
+            AssignmentID: row.find('td:eq(0)').data('id'),  // Use data-id attribute for ID
+            conditionTypeID: row.find('td:eq(1)').data('id'),  // Use data-id attribute for ID
+            damagePart: row.find('td:eq(2)').text(),
+            Severity: row.find('td:eq(3)').text(),
+            DamageDescription:row.find('td:eq(4)').text()
+        });
+    });
+
+    $.ajax({
+        type: 'POST',
+        url: '@Url.Action("SubmitContainerCondition", "ExitTruck")',  // Adjust as needed
+        contentType: 'application/json',
+         data: JSON.stringify({ truckId: truckId, containerData: containerData }),
+        //data: JSON.stringify(containerData),
+        success: function (response) {
+             if (response.success) {
+                   window.location.href = response.redirectUrl; // Redirect the user
+                   } else {
+                      alert('Error submitting data.'); // Handle errors
+                   }
+             
+            alert('Data submitted!');
+           },
+        error: function () {
+            alert('Error submitting data.');
+        }
+    });
+});
+});
+</script>
+

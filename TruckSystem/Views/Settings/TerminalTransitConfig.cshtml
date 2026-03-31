@@ -1,0 +1,72 @@
+@model IEnumerable<TerminalTransitConfig>
+
+@{
+    ViewBag.Title = "Terminal Transit Time Configuration";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-clock"></i> Terminal Transit Times
+        <small>Expected durations between terminals</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title">Configured Routes</h3>
+                    <div class="box-tools">
+                        <a asp-action="TerminalTransitConfigCreate" class="btn btn-primary">
+                            <i class="fa fa-plus"></i> Add New
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Origin Terminal</th>
+                                <th>Destination Terminal</th>
+                                <th>Expected Time</th>
+                                <th>Buffer Time</th>
+                                <th>Status</th>
+                                <th>Last Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.OriginTerminal.UnitName</td>
+                                    <td>@item.DestinationTerminal.UnitName</td>
+                                    <td>@item.ExpectedHours hours</td>
+                                    <td>@item.BufferMinutes mins</td>
+                                    <td>
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="label label-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="label label-default">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>@item.LastUpdated.ToString("g")</td>
+                                    <td>
+                                        <a asp-action="TerminalTransitConfigEdit" asp-route-id="@item.Id" class="btn btn-xs btn-warning">
+                                            <i class="fa fa-edit"></i> Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

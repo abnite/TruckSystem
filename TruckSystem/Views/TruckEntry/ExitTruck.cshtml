@@ -1,0 +1,181 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckEntry
+@{
+    int TruckId = ViewBag.Truck;
+    double days = 0;
+    double waiveDays = 0;
+    double FinalDays = 0;
+    var userName = User.Identity.Name;
+    var getUserInfo = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    string ContainerNo = ViewBag.containerNo;
+    var TruckDetails = Db.Trucks.Where(i => i.TruckId == TruckId && i.status == false && i.IsDeleted == false).FirstOrDefault(); ;
+ //   var ContainerDetails = Db.ContainerDetails.Where(i => i.IsDeleted == false && i.status == false).Include(i => i.CreatedBy).Include(i => i.Unit).ToList();
+    var getAssignContainers = Db.Assignments.Where(i => i.TruckId == TruckId && i.Truck.status == false).Include(i => i.Truck).Include(i => i.ContainerDetail).ToList();
+
+    var WaivedTruck = Db.Waivers.FirstOrDefault();
+    if (TruckId > 0)
+    {
+        TruckDetails = Db.Trucks.Where(i => i.TruckId == TruckId && i.status == false && i.IsDeleted == false).FirstOrDefault();
+        getAssignContainers = Db.Assignments.Where(i => i.TruckId == TruckId && i.Truck.status == false).Include(i => i.Truck).Include(i => i.ContainerDetail).ToList();
+        var Waivedcount = Db.Waivers.Where(i => i.TruckEntryId == TruckId).Count();
+        if (Waivedcount > 0)
+        {
+            WaivedTruck = Db.Waivers.Where(i => i.TruckEntryId == TruckId).FirstOrDefault();
+            waiveDays = WaivedTruck.WaivedDays;
+
+            DateTime StartDate = TruckDetails.DateArrival;
+
+            DateTime EndDate = DateTime.UtcNow;
+
+            days = (EndDate - StartDate).Days;
+            FinalDays = days - waiveDays;
+
+        }
+        if (TruckDetails != null)
+        {
+            DateTime StartDate = TruckDetails.DateArrival;
+
+            DateTime EndDate = DateTime.UtcNow;
+
+            days = (EndDate - StartDate).Days;
+            if(FinalDays==0)
+            {
+                FinalDays = days;
+            }
+        }
+
+    }
+}
+
+
+<section class="content-header">
+    <h1>
+        Exit Truck
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Trucks</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <form asp-action="SearchTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="Trucks" eval="CloseForm(data,$ajaxTarget,XHR)">
+                        <div class="row col-lg-12" style="margin-bottom:10px;">
+
+
+                            <Label class="label label-primary" Text="">Enter Truck Number</Label>
+                            <div class="col-md-6 input-group">
+                                <input asp-for="TruckID" type="text" class="form-control" placeholder="GT 90 10" />
+                                <span asp-validation-for="TruckID"></span>
+
+                                <span class="input-group-btn">
+                                    <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                                </span>
+
+                            </div>
+
+                        </div>
+                    </form>
+
+                    <!-- /.modal -->
+                    @{
+                        if (TruckId > 0)
+                        {
+                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                        @{
+                            if(TruckDetails!=null)
+                            { 
+                        <h4 class="box-title"><i class=""></i> Truck No : <span class="label label-primary">@TruckDetails.TruckNo</span>  Days Stayed:<span class="label label-primary">@days</span> Waived days:<span class="label label-primary"> @waiveDays</span> Final Days : <span class="label label-success">@FinalDays</span> </h4>}
+                        }
+
+
+                        <a title=" Exit Truck" asp-action="TruckExit" asp-route-Id="@TruckId" asp-controller="Trucks" class="btn btn-success btn-sm pull-right">
+                            <i class="fa fa-plus-circle"></i> Exit Truck
+                        </a>
+
+
+                    </div>
+                                <table id="myDataTable5" class="table table-bordered table-striped">
+                                    <thead>
+                                        <tr style="font-size:12px;">
+                                            <th>No</th>
+                                            <th>Container No</th>
+                                            <th>Size</th>
+                                            <th>Loading Status</th>
+                                            <th>Date Added</th>
+                                            <th>Added By</th>
+                                            @*<th>Location</th>
+                                <th>#</th>*@
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @{ var counter1 = 1;
+                                            foreach (var u in getAssignContainers)
+                                            {
+                                                <tr style="font-size:12px;">
+                                                    <td>@counter1</td>
+                                                    <td>@u.ContainerDetail.ContainerNo</td>
+                                                    <td>@u.ContainerDetail.size</td>
+                                                    <td>@u.ContainerLoadingSatus</td>
+
+                                                    <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+                                                    <td>@u.CreatedBy.FirstName</td>
+                                                    @*<td></td>
+                                        <td>
+                                            <span class="">
+                                                <a title="Delete" asp-action="DeleteAssignment" asp-route-Id="@u.AssignmentID" asp-controller="Trucks" class="btn btn-danger btn-xs" onclick="Confirm_Delete();">
+                                                    <i class="fa fa-remove"></i>
+                                                </a>
+                                            </span>
+                                        </td>*@
+                                                </tr>
+                                                counter1++;
+                                            }
+                                        }
+                                    </tbody>
+
+
+                                </table>
+                                }
+                                }
+                            </div>
+                            <!-- /.box-body -->
+                        </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+
+<script>
+    function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+
+    function Confirm_Action(event) {
+        if (confirm('Do You Want to Perform This Task') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");
+</script>

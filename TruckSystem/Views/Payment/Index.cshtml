@@ -1,0 +1,378 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model PaymentViewModel
+@{
+    var GetTrucks = Db.TruckRegisters.Where(i => i.IsDeleted == false).ToList();
+    int TruckId = ViewBag.Truck;
+    double days = 0;
+    int paidDays = 0;
+    double waiveDays = 0;
+    double FinalDays = 0;
+    int countDays = 0;
+    var userName = User.Identity.Name;
+    var getUserInfo = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var getAmount = Db.ExtraDaysCharges.Where(i => i.status == true).FirstOrDefault();
+    string ContainerNo = ViewBag.containerNo;
+    var TruckEntry = Db.TruckEntries.Where(i => i.TruckEntryId == TruckId && i.IsDeleted == false && i.status == false).FirstOrDefault();
+    var TruckDetails = Db.TruckRegisters.Where(i => i.TruckID == 0 && i.IsDeleted == false).FirstOrDefault();
+    var DriverDetails = Db.Drivers.Where(i => i.DriverID == 0 && i.IsDeleted == false).FirstOrDefault();
+   // var ContainerDetails = Db.ContainerDetails.Where(i => i.IsDeleted == false && i.status == false).Include(i => i.CreatedBy).Include(i => i.Unit).ToList();
+    var getAssignContainers = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.ToList();
+    var getAssignCont = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.Count();
+
+    var WaivedTruck = Db.Waivers.FirstOrDefault();
+    if (TruckId > 0)
+    {
+        TruckEntry = Db.TruckEntries.Where(i => i.TruckEntryId == TruckId && i.IsDeleted == false && i.status == false).FirstOrDefault();
+        TruckDetails = Db.TruckRegisters.Where(i => i.TruckID == TruckEntry.TruckID && i.IsDeleted == false).FirstOrDefault();
+        DriverDetails = Db.Drivers.Where(i => i.DriverID == TruckEntry.DriverID && i.IsDeleted == false).FirstOrDefault();
+        getAssignContainers = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.ToList();
+        getAssignCont = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.Count();
+
+        var Waivedcount = Db.Waivers.Where(i => i.TruckEntryId == TruckId).Count();
+        if (Waivedcount > 0)
+        {
+            WaivedTruck = Db.Waivers.Where(i => i.TruckEntryId == TruckId).FirstOrDefault();
+            waiveDays = WaivedTruck.WaivedDays;
+
+            DateTime StartDate = (TruckEntry.DateArrival).Date;
+
+            DateTime EndDate = (DateTime.UtcNow).Date;
+
+            double day = (EndDate - StartDate).Days;
+            TimeSpan ts = new TimeSpan(1, 0, 0, 0);
+            TimeSpan dt3 = (EndDate - StartDate) + ts;
+            countDays = 0;
+
+            for (int i = 1; i < dt3.Days + 1; i++)
+            {
+                EndDate = EndDate.Add(ts);
+                if (EndDate.DayOfWeek != DayOfWeek.Sunday)
+                {
+                    countDays++;
+                }
+            }
+
+            days = 1 + (EndDate - StartDate).Days;
+            FinalDays = (countDays - waiveDays) - 3;
+            var getPaymentcount = Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Count();
+            if (getPaymentcount > 0)
+            {
+                var getPaymentDays = Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Sum(i => i.Paiddays);
+                paidDays = getPaymentDays;
+                FinalDays = FinalDays - getPaymentDays;
+            }
+
+
+
+
+        }
+        if (TruckEntry != null)
+        {
+            DateTime StartDate =(TruckEntry.DateArrival).Date;
+
+            DateTime EndDate = (DateTime.UtcNow).Date;
+
+            days = 1 + (EndDate - StartDate).Days;
+
+            TimeSpan ts = new TimeSpan(1, 0, 0, 0);
+            TimeSpan dt3 = (EndDate - StartDate) + ts;
+            countDays = 0;
+
+            for (int i = 1; i < dt3.Days + 1; i++)
+            {
+                EndDate = EndDate.Add(ts);
+                if (EndDate.DayOfWeek != DayOfWeek.Sunday)
+                {
+                    countDays++;
+                }
+            }
+            if (FinalDays == 0 && Waivedcount == 0)
+            {
+                FinalDays = countDays - 3;
+                var getPaymentcount = Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Count();
+                if(getPaymentcount>0)
+                {
+                    var getPaymentDays =  Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Sum(i=>i.Paiddays);
+                    paidDays = getPaymentDays;
+                    FinalDays = FinalDays - getPaymentDays;
+                }
+
+                // FinalDays = countDays - 3;
+            }
+        }
+
+    }
+}
+
+
+<section class="content-header">
+    <h1>
+       Payment
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-car"></i> Payment</h3>
+            @*<div class="box-tools pull-right">
+                    <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                        <i class="fa fa-minus"></i>
+                    </button>
+
+                </div>*@
+            @*@{
+                if (TruckId > 0)
+                {
+                    <a title=" Exit Truck" asp-action="Payment" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                        <i class="fa fa-plus-circle"></i> Pay
+                    </a>
+                }
+            }*@
+        </div>
+        <div class="box-body">
+            <form asp-action="SearchTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="Payment" eval="CloseForm(data,$ajaxTarget,XHR)">
+                <div class="row col-lg-12" style="margin-bottom:10px;">
+
+
+                    <Label class="label label-primary" Text="">Enter Truck Number</Label>
+                    <div class="col-md-6 input-group">
+                        <select asp-for="TruckNo" id="ddTruck" style="width:100%;" class="form-control select2">
+                            <option Value="">----Select Trucks ----</option>
+                            @{
+                                foreach (var a in GetTrucks)
+
+                                {
+                                    <option value="@a.TruckNo">@a.TruckNo</option>
+                                }
+                            }
+                        </select>
+
+
+                        <span class="input-group-btn">
+                            <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                        </span>
+
+                    </div>
+                    <span asp-validation-for="TruckNo" style="color:red"></span>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+</section>
+@{
+    if (TruckDetails != null)
+    {
+        <section class="content">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-car"></i> Truck Exit</h3>
+                    @{
+                        if (FinalDays > 0)
+                        {
+                            <button class="btn btn-success btn-sm pull-right">
+                                <i class="fa fa-plus-circle"></i> Pay
+                            </button>
+                        }
+                    }
+                    @*<div class="box-tools pull-right">
+            <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                <i class="fa fa-minus"></i>
+            </button>
+
+        </div>*@
+                </div>
+                <div class="box-body">
+                    <form asp-action="Pay" role="form" method="post" enctype="multipart/form-data" asp-controller="Payment" eval="CloseForm(data,$ajaxTarget,XHR)">
+                        <input type="hidden" asp-for="TruckEntryID" value="@TruckEntry.TruckEntryId" />
+
+                        <table class="table table-bordered table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Truck No</strong></td>
+                                    <td>@TruckDetails.TruckNo</td>
+                                    <td><strong>Drivers Name</strong></td>
+                                    <td>@DriverDetails.FirstName.ToUpper() @DriverDetails.LastName.ToUpper()</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Driver License No.</strong></td>
+                                    <td>@DriverDetails.LicenseNo.ToUpper()</td>
+                                    <td><strong>Entry Date</strong></td>
+                                    <td>@TruckEntry.DateArrival.ToString("dd MMM, yyyy HH:mm")</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Axel Type</strong></td>
+                                    <td>@TruckDetails.AxleType</td>
+                                    @{
+                                        <td><strong>Days Spent</strong></td>
+                                        <td>@days (@countDays)</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <td><strong>Waived day(S)</strong></td>
+                                    <td>@waiveDays</td>
+                                    @{
+                                        <td><strong>Payable Day(s)</strong></td>
+                                        <td>@FinalDays <input type="hidden" asp-for="paidDays" value="@FinalDays" /></td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <td><strong>Charge</strong></td>
+
+                                    @{
+                                        var charges = getAmount.Amount * FinalDays;
+                                        <input type="hidden" asp-for="rateID" value="@getAmount.ChargeID" />
+                                        <td style="font-size:20px;"><strong><span class="label label-success">GHC @charges</span></strong>  <input type="hidden" asp-for="paymentAmount" value="@charges" /></td>
+                                        <td><strong>Paid Days</strong></td>
+
+                                        
+                                            //  var charges = getAmount.Amount * FinalDays;
+                                            <td style="font-size:20px;"><strong><span class="label label-info">@paidDays</span></strong> </td>
+                                        
+                                        @*<td>
+                                            @{
+                                                if (FinalDays > 0)
+                                                {
+                                                    <button class="btn btn-success btn-sm pull-left">
+                                                        <i class="fa fa-plus-circle"></i> Pay
+                                                    </button>
+                                                }
+                                            }
+                                        </td>*@
+
+                                    }
+                                </tr>
+                            </tbody>
+
+                        </table>
+                        </form>
+                </div>
+            </div>
+        </section>
+    }
+}
+@{
+    if (getAssignCont > 0)
+    {
+        <section class="content">
+            <div class="row">
+                <div class="col-xs-12">
+
+                    <div class="box box-primary">
+                        <div class="box-header">
+                            @*<h3 class="box-title"><i class="fa fa-building-o"></i> Trucks</h3>
+                                <div class="box-tools pull-right">
+                                    <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                                        <i class="fa fa-minus"></i>
+                                    </button>
+
+                                </div>*@
+                        </div>
+                        <!-- /.box-header -->
+                        <div class="box-body">
+
+
+                            <!-- /.modal -->
+                            @{
+                                if (TruckId > 0)
+                                {
+                                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                                        @*@{
+                                                if (TruckDetails != null)
+                                                {
+                                                    <h4 class="box-title"><i class=""></i> Truck No : <span class="label label-primary">@TruckDetails.TruckNo</span>  Days Stayed:<span class="label label-primary">@days</span> Waived days:<span class="label label-primary"> @waiveDays</span> Final Days : <span class="label label-success">@FinalDays</span> </h4>
+                                                }
+                                            }*@
+
+
+
+
+
+                                    </div>
+                                    <table class="table table-bordered table-striped">
+                                        <thead>
+                                            <tr style="font-size:12px;">
+                                                <th>No</th>
+                                                <th>Container No</th>
+                                                <th>Size</th>
+                                                <th>Loading Status</th>
+                                                <th>Date Added</th>
+                                                <th>Added By</th>
+                                                @*<th>Location</th>
+                                                    <th>#</th>*@
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{ var counter1 = 1;
+                                                foreach (var u in getAssignContainers)
+                                                {
+                                                    var getContainerNo = CDb.TmsContainers.Where(i => i.ContainerId == u.ContainerID).First();
+                                                    <tr style="font-size:12px;">
+                                                        <td>@counter1</td>
+                                                        <td>@getContainerNo.ContainerNumber</td>
+                                                        <td>@getContainerNo.ContainerSizeId</td>
+                                                        <td>@u.ContainerLoadingSatus</td>
+
+                                                        <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+                                                        <td>@u.CreatedBy.FirstName</td>
+                                                        @*<td></td>
+                                                            <td>
+                                                                <span class="">
+                                                                    <a title="Delete" asp-action="DeleteAssignment" asp-route-Id="@u.AssignmentID" asp-controller="Trucks" class="btn btn-danger btn-xs" onclick="Confirm_Delete();">
+                                                                        <i class="fa fa-remove"></i>
+                                                                    </a>
+                                                                </span>
+                                                            </td>*@
+                                                    </tr>
+                                                    counter1++;
+                                                }
+                                            }
+                                        </tbody>
+
+
+                                    </table>
+                                }
+                            }
+                        </div>
+                        <!-- /.box-body -->
+                    </div>
+                    <!-- /.box -->
+                    <!-- /.box -->
+                </div>
+                <!-- /.col -->
+            </div>
+            <!-- /.row -->
+        </section>
+
+    }
+
+}
+
+<script>
+    function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+
+    function Confirm_Action(event) {
+        if (confirm('Do You Want to Perform This Task') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");
+</script>
+@section Scripts{
+    <script>
+        $(function () {
+            //Initialize Select2 Elements
+            $('.select2').select2()
+        })
+    </script>
+}

@@ -1,0 +1,113 @@
+﻿
+@{
+    ViewData["Title"] = "Trucks";
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    double terminalPayableDays = 0;
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var trucks = Db.ContainerAssignments.Where(i => i.IsDeleted == false && i.TruckEntry.UnitID == staff.Location)
+        .Include(i => i.CreatedBy).Include(i=>i.TruckEntry)
+        .Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister)
+        .Include(i => i.TruckEntry.Driver).OrderByDescending(i => i.DateLoaded).ToList();
+
+    if (User.IsInRole("Admin"))
+    {
+        trucks = Db.ContainerAssignments.Where(i => i.IsDeleted == false).Include(i => i.CreatedBy).Include(i => i.TruckEntry).Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry.Driver).OrderByDescending(i => i.DateLoaded).ToList();
+    }
+
+    // var getLocation= DataHelper.getUserLocation()
+}
+<section class="content-header">
+    <h1>
+        All Assign Containers 
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> All Assign Containers</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable55" class="table table-bordered table-striped">
+                        <thead>
+                        <tr style="font-size:12px;">
+                            <th>No</th>
+                            <th>Containers No</th>
+                            <th>size</th>
+                            <th>Date Loaded</th>
+                            <th>Status</th>
+                            <th>Truck No</th>
+                            <th>Driver's Name</th>
+                            <th>Truck Entry Date</th>
+                            <th>Location</th>
+                            <th>Date Created</th>
+                            <th>Assigned By</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var table = $('#myDataTable55').DataTable({
+                "processing": true,
+                "serverSide": true,
+                "ajax": {
+                    "url": "@Url.Action("GetAssignedContainersServerSide", "TruckEntry")",
+                    "type": "POST",
+                    "datatype": "json",
+                 
+                }, "columns": [
+                                      { "data": "No", "name": "No" },
+                                      { "data": "containerNo", "name": "containerNo" },
+                                      { "data": "containerSize", "name": "containerSize" },
+                                      { "data": "dateLoaded", "name": "dateLoaded" },
+                                      { "data": "containerLoadingSatus", "name": "containerLoadingSatus" },
+                                      { "data": "truckNo", "name": "truckNo" },
+                                      { "data": "driverName", "name": "driverName" },
+                                      { "data": "truckEntryDate", "name": "truckEntryDate" },
+                                      { "data": "location", "name": "location" },
+                                      { "data": "dateCreated", "name": "dateCreated" },
+                                      { "data": "assignedBy", "name": "assignedBy" }
+                                  ],
+                                  "columnDefs": [{
+                                      "targets": 0,
+                                      "searchable": true,
+                                      "orderable": true,
+                                      "render": function (data, type, row, meta) {
+                                          return meta.row + meta.settings._iDisplayStart + 1;
+                                      }
+                                  }]
+                              });
+                          });
+                      </script>
+}

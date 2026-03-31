@@ -1,0 +1,69 @@
+@model TruckSystem.Models.TmsDriverRegistration
+
+@{
+    ViewBag.Title = "Delete Driver";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        Delete Driver
+        <small>Confirm deletion</small>
+    </h1>
+    <ol class="breadcrumb">
+        <li><a href="#"><i class="fa fa-dashboard"></i> Home</a></li>
+        <li><a asp-action="Drivers">Drivers</a></li>
+        <li class="active">Delete</li>
+    </ol>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-danger">
+                <div class="box-header with-border">
+                    <h3 class="box-title"><i class="fa fa-trash"></i> Delete Driver: @Model.FirstName @Model.LastName</h3>
+                </div>
+                <form asp-action="DeleteDriver" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="box-body">
+                        <div class="alert alert-warning">
+                            <h4><i class="icon fa fa-warning"></i> Warning!</h4>
+                            You are about to permanently delete this driver. This action cannot be undone.
+                        </div>
+
+                        <div class="form-group">
+                            <label>Driver Name</label>
+                            <p class="form-control-static">@Model.FirstName @Model.LastName</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>License Number</label>
+                            <p class="form-control-static">@Model.LicenseNo</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Nationality</label>
+                            <p class="form-control-static">@Model.Country?.CountryName</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reason">Reason for deletion *</label>
+                            <input type="text" class="form-control" name="reason" required 
+                                   placeholder="Enter reason for deletion (required)">
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fa fa-trash"></i> Confirm Delete
+                        </button>
+                        <a asp-action="EditDriver" asp-route-id="@Model.Id" class="btn btn-default">
+                            <i class="fa fa-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

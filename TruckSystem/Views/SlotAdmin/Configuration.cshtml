@@ -1,0 +1,107 @@
+@model TruckSystem.ViewModels.TruckAppointment.Admin.SlotConfigViewModel
+
+@{
+    ViewData["Title"] = "Slot Configuration";
+    Layout = "_Layout";
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h3 class="card-title mb-0">
+            <i class="fas fa-cog mr-2"></i>Slot Configuration
+        </h3>
+    </div>
+    
+    <div class="card-body">
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                @TempData["Message"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        }
+        
+        <form asp-action="Configuration" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="DayStartTime" class="control-label"></label>
+                        <input asp-for="DayStartTime" type="time" class="form-control" />
+                        <span asp-validation-for="DayStartTime" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label asp-for="DayEndTime" class="control-label"></label>
+                        <input asp-for="DayEndTime" type="time" class="form-control" />
+                        <span asp-validation-for="DayEndTime" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label asp-for="SlotDurationMinutes" class="control-label"></label>
+                        <select asp-for="SlotDurationMinutes" class="form-control">
+                            <option value="30">30 minutes</option>
+                            <option value="60">1 hour</option>
+                            <option value="90">1.5 hours</option>
+                            <option value="120">2 hours</option>
+                            <option value="180">3 hours</option>
+                            <option value="240">4 hours</option>
+                        </select>
+                        <span asp-validation-for="SlotDurationMinutes" class="text-danger"></span>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="MaxTrucksPerSlot" class="control-label"></label>
+                        <input asp-for="MaxTrucksPerSlot" class="form-control" />
+                        <span asp-validation-for="MaxTrucksPerSlot" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label asp-for="DaysInAdvance" class="control-label"></label>
+                        <input asp-for="DaysInAdvance" class="form-control" />
+                        <span asp-validation-for="DaysInAdvance" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group form-check">
+                        <input class="form-check-input" asp-for="AutoGenerateEnabled" />
+                        <label class="form-check-label" asp-for="AutoGenerateEnabled"></label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <h5 class="mb-3">Terminal Locations</h5>
+                    <div class="row">
+                        @for (int i = 0; i < Model.AllTerminals.Count; i++)
+                        {
+                            <div class="col-md-3 mb-3">
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" 
+                                           asp-for="AllTerminals[i].Selected" />
+                                    <input type="hidden" asp-for="AllTerminals[i].Code" />
+                                    <input type="hidden" asp-for="AllTerminals[i].Name" />
+                                    <label class="custom-control-label" asp-for="AllTerminals[i].Selected">
+                                        @Model.AllTerminals[i].Name
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-2"></i>Save Configuration
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

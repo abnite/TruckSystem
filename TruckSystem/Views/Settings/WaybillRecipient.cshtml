@@ -1,0 +1,108 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "units";
+    var userName = User.Identity.Name;
+    //   var staff = Db.Staffs.Where(i => i.StaffNo == userName).Include(i => i.Unit).FirstOrDefault();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var WayBillRecipient = Db.wayBillMailRecipients.Where(i => i.IsDeleted == false).Include(i=>i.CreatedBy).ToList();
+
+}
+<section class="content-header">
+    <h1>
+        Setup
+        <small>WayBill Recipient </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> WayBill Recipient</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                        <a title=" Add New WayBill Recipient" asp-action="AddRecipient" asp-controller="Settings" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>First Name</th>
+                                <th>Last Name</th>
+                                <th>Email</th>
+                                <th>Date Created</th>
+                                <th>Created By</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var Unitcounter = 1;
+                                foreach (var u in WayBillRecipient)
+                                {
+                                    <tr style="font-size:12px;">
+                                        <td>@Unitcounter</td>
+                                        <td>@DataHelper.CapitalizeWords(u.First_Name)</td>
+                                        <td>@DataHelper.CapitalizeWords(u.Last_Name)</td>
+                                        <td>@u.Email</td>
+                                        <td>@u.DateCreated.ToString("dd MMM, yyyy")</td>
+                                        <td>@u.CreatedBy.FirstName.ToUpper() @u.CreatedBy.LastName.ToUpper()</td>
+                                        <td>
+                                            <div class="btn-group pull-right">
+
+                                                <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                                    Action
+                                                    <span class="caret"></span>
+                                                    <span class="sr-only">Toggle Dropdown</span>
+                                                </button>
+                                                <ul class="dropdown-menu sm" role="menu">
+                                                    <li><a asp-action="AddRecipient" asp-route-Id="@u.wayBillRecipientID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                                    <li><a asp-action="_deleteRecipientusing System.Linq;" asp-route-Id="@u.wayBillRecipientID" onclick="Confirm_Delete(event)">Delete</a></li>
+
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    Unitcounter++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+<script>
+    function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");
+</script>
+
+

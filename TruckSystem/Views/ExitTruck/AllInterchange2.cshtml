@@ -1,0 +1,115 @@
+@{
+    ViewBag.Title = "All InterChange";
+    Layout = "_Layout";
+}
+@{
+    
+}
+
+<section class="content-header">
+    <h1>
+        Trucks 
+        <small>Interchange </small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> All Trucks Interchange</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <!-- /.modal -->
+
+                   <table id="interchangeTable" style="font-size:12px;" class="table table-bordered table-striped">
+                       <thead>
+                       <tr>
+                           <th>No</th>
+                           <th>Truck No</th>
+                           <th>Driver's Name</th>
+                           <th>Interchange Number</th>
+                           <th>Issued Location</th>
+                           <th>Truck Entry Date</th>
+                           <th>Date Created</th>
+                           <th>Added By</th>
+                           <th>Exit Status</th>
+                           <th>#</th>
+                       </tr>
+                       </thead>
+                       <tbody>
+                       </tbody>
+                   </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+@section scripts{
+    <script>
+       $(document).ready(function() {
+           $('#interchangeTable').DataTable({
+               "processing": true,
+               "serverSide": true,
+               "ajax": {
+                   "url": "@Url.Action("GetInterchanges", "ExitTruck")",
+                   "type": "POST",
+                     "datatype": "json",
+               },
+               "columns": [
+                   { 
+                    "data": null, 
+                    "name": "No",
+                    "searchable": true, 
+                    "orderable": true, 
+                    "render": function (data, type, row, meta) {
+                     return meta.row + meta.settings._iDisplayStart + 1;
+                     }
+                   },
+                   { "data": "truckNo", "name": "Truck No" },
+                   { "data": "driverName", "name": "Driver's Name" },
+                   { "data": "interchangeNumber", "name": "Interchange Number'" },
+                   
+                   { "data": "unitName", "name": "Unit Name" },
+                   { "data": "dateArrival", "name": "Arrival Date" },
+                   { "data": "dateCreated", "name": "Date Created" },
+                   { "data": "addedBy", "name": "Added By" },
+                   { "data": "exitStatus", "name": "Exit Status" },
+                   {
+                    "data": null,
+                    "searchable": true,
+                    "orderable": false,
+                    "render": function(data, type, full, meta) {
+                              var dropdownMenu = 
+                             '<div class="dropdown">' +
+                                 '<button class="btn btn-primary btn-sm dropdown-toggle" type="button" id="actionMenu' + meta.row + '" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">' +
+                                     'Actions' +
+                                 '</button>' +
+                                 '<div class="dropdown-menu" aria-labelledby="actionMenu' + meta.row + '">' +
+                                     '<li><a class="dropdown-item" href="/ExitTruck/PrintInterchange?Id=' + full.interchangeNo + '">View</a></li>' +
+                                     (full.exitStatus === "Pending" ? '<li><a class="dropdown-item" href="/ExitTruck/DeleteInterchange?InterchangeId=' + full.interchangeId + '" data-toggle="modal" data-target="#globalModal">Delete</a></li>' : '') +
+                                 '</div>' +
+                             '</div>';
+                         return dropdownMenu;                        
+                                   }
+                               }
+               ],
+               "order": [[6, "desc"]]
+           });
+       });
+       </script>
+}

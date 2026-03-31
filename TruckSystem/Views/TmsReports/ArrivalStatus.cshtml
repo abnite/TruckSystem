@@ -1,0 +1,86 @@
+@model TruckSystem.ViewModels.TmsReportsViewModels.TmsArrivalStatusViewModel
+
+@{
+    ViewBag.Title = "Arrival Status";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-check-circle"></i> Arrival Status
+        <small>Interchange #@Model.InterchangeNo</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="box @(Model.HasArrived ? "box-success" : "box-warning")">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Interchange #@Model.InterchangeNo</h3>
+                </div>
+                <div class="box-body">
+                    @if (Model.HasArrived)
+                    {
+                        <div class="alert alert-success">
+                            <h4><i class="icon fa fa-check"></i> Truck Has Arrived at Destination</h4>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5>Departure Details</h5>
+                                    <p>
+                                        <strong>Truck:</strong> @Model.ExitRecord.TmsTruckEntry.TmsTruckRegister.TruckNo<br>
+                                        <strong>From Terminal:</strong> @Model.ExitRecord.TmsTruckEntry.Unit.UnitName<br>
+                                        <strong>Departure Time:</strong> @Model.ExitRecord.DateExit?.ToString("g")
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>Arrival Details</h5>
+                                    <p>
+                                        <strong>At Terminal:</strong> @Model.ArrivalEntry.Unit.UnitName<br>
+                                        <strong>Arrival Time:</strong> @Model.ArrivalEntry.DateArrival.ToString("g")<br>
+                                        <strong>Transit Time:</strong> @Model.TransitTime.ToString(@"hh\:mm")
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            <h4><i class="icon fa fa-clock"></i> Still in Transit</h4>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5>Departure Details</h5>
+                                    <p>
+                                        <strong>Truck:</strong> @Model.ExitRecord.TmsTruckEntry.TmsTruckRegister.TruckNo<br>
+                                        <strong>From Terminal:</strong> @Model.ExitRecord.TmsTruckEntry.Unit.UnitName<br>
+                                        <strong>Departure Time:</strong> @Model.ExitRecord.DateExit?.ToString("g")
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>Destination Details</h5>
+                                    <p>
+                                        <strong>To Terminal:</strong> @Model.ExitRecord.DestinationTerminal<br>
+                                        <strong>Current Transit Time:</strong> @Model.TransitTime.ToString(@"hh\:mm")<br>
+                                        <strong>Status:</strong> <span class="label label-warning">In Transit</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="box-footer">
+                    <a asp-action="TrucksInTransit" class="btn btn-default">
+                        <i class="fa fa-arrow-left"></i> Back to Transit List
+                    </a>
+                    @if (!Model.HasArrived)
+                    {
+                        <button class="btn btn-info pull-right" onclick="location.reload()">
+                            <i class="fa fa-refresh"></i> Refresh Status
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

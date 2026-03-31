@@ -1,0 +1,136 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckEntry
+@{
+    DateTime today = DateTime.UtcNow;
+    var newToday = today.ToString("yyyy-MM-dd hh:mm");
+    int driverID = ViewBag.DriverID;
+    int TruckID = ViewBag.TruckID;
+    var GetTrucks = Db.TruckRegisters.Where(i => i.IsDeleted == false && i.IsAvailable == true).ToList();
+    var GetDriver = Db.Drivers.Where(i => i.IsDeleted == false).ToList();
+    var getDriver = Db.Drivers.Where(i => i.DriverID == driverID).FirstOrDefault();
+    var getTruck = Db.TruckRegisters.Where(i => i.TruckID == TruckID).FirstOrDefault();
+
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var getLocation = Db.Units.Where(i => i.UnitID == staff.Location).FirstOrDefault(); }
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Change Driver</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="ChangeDriver" role="form" method="post" enctype="multipart/form-data" asp-controller="TruckEntry" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Truck Number</Label>
+                    <input class="form-control" readonly="readonly" value="@getTruck.TruckNo"/>
+             
+
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Driver's Name</Label>
+                    @{
+                        if (driverID == 0)
+                        {
+                            <select asp-for="DriverID" id="ddDriver" style="width:100%;" class="form-control select2">
+                                <option Value="">----Select Driver ----</option>
+                                @{
+                                    foreach (var a in GetDriver)
+
+                                    {
+                                        <option value="@a.DriverID">@a.FirstName.ToUpper() @a.LastName.ToUpper() (@a.LicenseNo)</option>
+                                    }
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <select asp-for="DriverID" id="ddDriver" style="width:100%;" class="form-control select2">
+                                <option Value=@driverID>@getDriver.FirstName @getDriver.LastName (@getDriver.LicenseNo)</option>
+                                @{
+                                    foreach (var a in GetDriver)
+
+                                    {
+                                        <option value="@a.DriverID">@a.FirstName.ToUpper() @a.LastName.ToUpper() (@a.LicenseNo)</option>
+                                    }
+                                }
+                            </select>
+
+                            //<input type="text" readonly value=" " class="form-control"> <input asp-for="DriverID" type="text" value="@driverID">
+
+                            <span asp-validation-for="DriverID" class=" danger" style="color:red"></span>
+                        }
+                    }
+                    <span asp-validation-for="DriverID" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Arrival Date</Label>
+                    <input asp-for="DateArrival" min="1/1/2020" id="txtArrivalDate" name="DateArrival" value="@newToday" type="datetime-local" class="form-control" placeholder="" />
+                    <span asp-validation-for="DateArrival" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+<script>CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }</script>
+<script>$(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })</script>
+
+<script src="~/" integrity=""></script>
+<script src="~/ChartScript/PullInterchange.js" type="text/javascript"></script>
+
+
+@*<script>
+        $("#ddTruck").change(function () {
+            var ExitDate = $("#txtArrivalDate").val();
+            var EntryID = $("#ddEntryID").val();
+            var TruckID = $("#ddTruck").val();
+
+            var url = "/TruckEntry/GetInterchange";
+
+            $.getJSON(url, { TruckID: TruckID}, function (data) {
+                console.log("my data is    "+data);
+
+                var DaysSpent = "";
+                var PayableDays = "";
+                $("#txtArrivalDate").empty();
+                DaysSpent = data.days;
+                PayableDays = data.payable
+                $("#txtInterchange").val(data.truckInterchange);
+                $("#ddDriver").val(data.DriverID);
+
+                console.log(item);
+
+            });
+
+        });
+    </script>*@

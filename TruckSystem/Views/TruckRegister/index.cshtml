@@ -1,0 +1,178 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Truck and Driver Registration";
+}
+
+<section class="content-header">
+    <h1>
+        Truck and Driver Registration
+        <small>Manage trucks and drivers</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-truck"></i> Truck Registration</h3>
+                    <div class="box-tools pull-right">
+                        <a title="Register New Truck" asp-action="AddTruck" asp-controller="TruckRegister" class="btn btn-primary btn-sm" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <table id="truckTable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Truck No</th>
+                                <th>Country</th>
+                                <th>Axle Type</th>
+                                <th>Color</th>
+                                <th>Availability</th>
+                                <th>Location</th>
+                                <th>Date Created</th>
+                                <th>Created By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-user"></i> Driver Registration</h3>
+                    <div class="box-tools pull-right">
+                        <a title="Register New Driver" asp-action="AddDriver" asp-controller="TruckRegister" class="btn btn-primary btn-sm" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <table id="driverTable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>First Name</th>
+                                <th>Last Name</th>
+                                <th>License No</th>
+                                <th>License Expiring Date</th>
+                                <th>Country</th>
+                                <th>Date Created</th>
+                                <th>Created By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@section scripts{
+    <script>
+        $(document).ready(function () {
+            // Truck Table
+            $('#truckTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '@Url.Action("GetTruckData", "TruckRegister")',
+                    type: 'POST', // Use POST for better security
+                    data: function (d) {
+                        d.draw = d.draw; // Keep draw for DataTables synchronization
+                        d.start = d.start; // Start record index
+                        d.length = d.length; // Number of records to fetch
+                        d.search = d.search.value; // Search term
+                    }
+                },
+                columns: [
+                    { data: null, render: function (data, type, row, meta) { return meta.row + 1; } },
+                    { data: 'truckNo' },
+                    { data: 'countryName' },
+                    { data: 'axleType' },
+                    { data: 'colour' },
+                    { 
+                         data: null,
+                         render: function (data, type, row) {
+                             const labelClass = row.isAvailableText === "Truck in terminal" ? "label label-success" : "label label-danger";
+                             return `<span class="${labelClass}">${row.isAvailableText}</span>`;
+                            }
+                    },
+                    { data: 'location' },
+                    { data: 'dateCreated' },
+                    { data: 'createdByName' },
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return `
+                                <div class="btn-group pull-right">
+                                    <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                        Action <span class="caret"></span>
+                                    </button>
+                                    <ul class="dropdown-menu" role="menu">
+                                        <li><a href="@Url.Action("AddTruck", "TruckRegister")?id=${row.truckID}" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                        <li><a href="@Url.Action("DeleteRegistedTruck", "TruckRegister")?id=${row.truckID}" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                         ${row.isAvailableText === "Not in terminal" ? `<li><a href="@Url.Action("EnterTerminalTruck", "TruckRegister")?id=${row.truckID}" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Enter Terminal</a></li>` : ''}
+                                    </ul>
+                                </div>`;
+                        }
+                    }
+                ]
+            });
+    
+            // Driver Table
+            $('#driverTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '@Url.Action("GetDriverData", "TruckRegister")',
+                    type: 'POST',
+                    data: function (d) {
+                        d.draw = d.draw;
+                        d.start = d.start;
+                        d.length = d.length;
+                        d.search = d.search.value;
+                    }
+                },
+                columns: [
+                    { data: null, render: function (data, type, row, meta) { return meta.row + 1; } },
+                    { data: 'firstName' },
+                    { data: 'lastName' },
+                    { data: 'licenseNo' },
+                    { data: 'licenseExpireDate' },
+                    { data: 'countryName' },
+                    { data: 'dateCreated' },
+                    { data: 'createdByName' },
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return `
+                                <div class="btn-group pull-right">
+                                    <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                        Action <span class="caret"></span>
+                                    </button>
+                                    <ul class="dropdown-menu" role="menu">
+                                        <li><a href="@Url.Action("AddDriver", "TruckRegister")?id=${row.driverID}" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                        <li><a href="@Url.Action("DeleteRegistedDriver", "TruckRegister")?id=${row.driverID}" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                        <li><a href="@Url.Action("EnterTerminalDriver", "TruckRegister")?id=${row.driverID}" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Enter Terminal</a></li>
+                                    </ul>
+                                </div>`;
+                        }
+                    }
+                ]
+            });
+        });
+    </script>
+
+}

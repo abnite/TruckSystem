@@ -1,0 +1,64 @@
+@model TruckSystem.Models.TmsTruckRegister
+
+@{
+    ViewBag.Title = "Delete Truck";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        Delete Truck
+        <small>Confirm deletion</small>
+    </h1>
+    <ol class="breadcrumb">
+        <li><a href="#"><i class="fa fa-dashboard"></i> Home</a></li>
+        <li><a asp-action="Trucks">Trucks</a></li>
+        <li class="active">Delete</li>
+    </ol>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-danger">
+                <div class="box-header with-border">
+                    <h3 class="box-title"><i class="fa fa-trash"></i> Delete Truck: @Model.TruckNo</h3>
+                </div>
+                <form asp-action="DeleteTruck" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="box-body">
+                        <div class="alert alert-warning">
+                            <h4><i class="icon fa fa-warning"></i> Warning!</h4>
+                            You are about to permanently delete this truck. This action cannot be undone.
+                        </div>
+
+                        <div class="form-group">
+                            <label>Truck Number</label>
+                            <p class="form-control-static">@Model.TruckNo</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Country</label>
+                            <p class="form-control-static">@Model.Country?.CountryName</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reason">Reason for deletion *</label>
+                            <input type="text" class="form-control" name="reason" required 
+                                   placeholder="Enter reason for deletion (required)">
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fa fa-trash"></i> Confirm Delete
+                        </button>
+                        <a asp-action="EditTruck" asp-route-id="@Model.Id" class="btn btn-default">
+                            <i class="fa fa-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

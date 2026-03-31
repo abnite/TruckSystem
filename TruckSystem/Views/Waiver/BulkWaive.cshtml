@@ -1,0 +1,40 @@
+@model BulkWaiverViewModel
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Batch Waiver for @Model.SelectedWaitingIds.Count truck(s)</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse"
+                                data-toggle="tooltip" title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <form asp-action="BulkWaive" method="post">
+                        @foreach(var id in Model.SelectedWaitingIds) {
+                            <input type="hidden" name="SelectedWaitingIds" value="@id" />
+                        }
+                        <div class="form-group">
+                            <label>Days to Waive</label>
+                            <input asp-for="WaivedDays" class="form-control" />
+                            <span asp-validation-for="WaivedDays" class="text-danger"></span>
+                        </div>
+                        <div class="form-group">
+                            <label>Reason</label>
+                            <textarea asp-for="Reason" required="required" class="form-control"></textarea>
+                            <span asp-validation-for="Reason" class="text-danger"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Apply to All</button>
+                        <a asp-action="Index" class="btn btn-default">Cancel</a>
+                    </form>
+                </div>
+            </div> 
+        </div>
+    </div>
+</section>
+
+

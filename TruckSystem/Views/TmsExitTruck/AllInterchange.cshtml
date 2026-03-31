@@ -1,0 +1,183 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@using Org.BouncyCastle.Asn1.Ocsp
+@model TruckSystem.ApplicationClass.PaginatedList<TruckSystem.ViewModels.TmsReportsViewModels.InterchangeListViewModel>
+
+<section class="content-header">
+    <h1>
+        Trucks 
+        <small>Interchange</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> All Trucks Interchange</h3>
+                </div>
+                <div class="box-body">
+                    <form asp-action="AllInterchange" method="get" class="form-inline" style="margin-bottom: 15px;">
+                        <div class="form-group">
+                            <label for="searchInterchangeNo">Interchange No:</label>
+                            <input type="text" name="searchInterchangeNo" value="@Context.Request.Query["searchInterchangeNo"]" class="form-control" placeholder="Search Interchange No" />
+                        </div>
+                        <div class="form-group" style="margin-left: 10px;">
+                            <label for="searchTruckNo">Truck No:</label>
+                            <input type="text" name="searchTruckNo" value="@Context.Request.Query["searchTruckNo"]" class="form-control" placeholder="Search Truck No" />
+                        </div>
+                        <div class="form-group" style="margin-left: 10px;">
+                            <label for="unitId">Terminal:</label>
+                            <select name="unitId" class="form-control">
+                                <option value="">All</option>
+                                @foreach (var terminal in (List<SelectListItem>)ViewBag.Terminals)
+                                {
+                                    var selected = Context.Request.Query["unitId"] == terminal.Value ? "selected" : "";
+                                    <option value="@terminal.Value" >@terminal.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-left: 10px;">Search</button>
+                    </form>
+
+                    <table class="table table-bordered table-striped" style="font-size:12px;">
+                        <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Truck No</th>
+                            <th>Driver's Name</th>
+                            <th>Interchange Number</th>
+                            <th>Loading Type</th>
+                            <th>Issued Location</th>
+                            <th>Truck Entry Date</th>
+                            <th>Date Created</th>
+                            <th>Added By</th>
+                            <th>Exit Status</th>
+                            <th>#</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @for (int i = 0; i < Model.Count; i++)
+                        {
+                            var item = Model[i];
+                            <tr>
+                                <td>@(Model.FirstItemOnPage + i)</td>
+                                <td>@item.TruckNo</td>
+                                <td>@item.DriverName</td>
+                                <td>@item.InterchangeNumber</td>
+                                <td>@item.LoadingType</td>
+                                <td>@item.UnitName</td>
+                                <td>@item.DateArrival.ToString("dd MMM, yyyy")</td>
+                                <td>@item.DateCreated.ToString("dd MMM, yyyy")</td>
+                                <td>@item.AddedBy</td>
+                                <td>@item.ExitStatus</td>
+                                <td>
+                                    <a asp-action="PrintInterchange" asp-route-id="@item.InterchangeNo" class="btn btn-xs btn-info">View</a>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+
+                    <!-- Pagination -->
+                    <div class="text-center">
+                        <ul class="pagination">
+
+                            @* Previous Page *@
+                            @if (Model.HasPreviousPage)
+                            {
+                                <li>
+                                    <a asp-action="AllInterchange"
+                                       asp-route-pageIndex="@(Model.PageIndex - 1)"
+                                       asp-route-searchInterchangeNo="@Context.Request.Query["searchInterchangeNo"]"
+                                       asp-route-searchTruckNo="@Context.Request.Query["searchTruckNo"]"
+                                       asp-route-unitId="@Context.Request.Query["unitId"]">«</a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="disabled"><span>«</span></li>
+                            }
+
+                            @{
+                                int totalPages = Model.TotalPages;
+                                int currentPage = Model.PageIndex;
+                                int range = 3; // how many pages to show before/after current
+                                int startPage = Math.Max(1, currentPage - range);
+                                int endPage = Math.Min(totalPages, currentPage + range);
+
+                                bool showFirst = startPage > 1;
+                                bool showLast = endPage < totalPages;
+                            }
+
+                            @* First pages *@
+                            @if (showFirst)
+                            {
+                                <li><a asp-action="AllInterchange" asp-route-pageIndex="1"
+                                       asp-route-searchInterchangeNo="@Context.Request.Query["searchInterchangeNo"]"
+                                       asp-route-searchTruckNo="@Context.Request.Query["searchTruckNo"]"
+                                       asp-route-unitId="@Context.Request.Query["unitId"]">1</a></li>
+
+                                @if (startPage > 2)
+                                {
+                                    <li class="disabled"><span>...</span></li>
+                                }
+                            }
+
+                            @* Page numbers around current *@
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                if (i == currentPage)
+                                {
+                                    <li class="active"><span>@i</span></li>
+                                }
+                                else
+                                {
+                                    <li>
+                                        <a asp-action="AllInterchange" asp-route-pageIndex="@i"
+                                           asp-route-searchInterchangeNo="@Context.Request.Query["searchInterchangeNo"]"
+                                           asp-route-searchTruckNo="@Context.Request.Query["searchTruckNo"]"
+                                           asp-route-unitId="@Context.Request.Query["unitId"]">@i</a>
+                                    </li>
+                                }
+                            }
+
+                            @* Last pages *@
+                            @if (showLast)
+                            {
+                                @if (endPage < totalPages - 1)
+                                {
+                                    <li class="disabled"><span>...</span></li>
+                                }
+
+                                <li><a asp-action="AllInterchange" asp-route-pageIndex="@totalPages"
+                                       asp-route-searchInterchangeNo="@Context.Request.Query["searchInterchangeNo"]"
+                                       asp-route-searchTruckNo="@Context.Request.Query["searchTruckNo"]"
+                                       asp-route-unitId="@Context.Request.Query["unitId"]">@totalPages</a></li>
+                            }
+
+                            @* Next Page *@
+                            @if (Model.HasNextPage)
+                            {
+                                <li>
+                                    <a asp-action="AllInterchange"
+                                       asp-route-pageIndex="@(Model.PageIndex + 1)"
+                                       asp-route-searchInterchangeNo="@Context.Request.Query["searchInterchangeNo"]"
+                                       asp-route-searchTruckNo="@Context.Request.Query["searchTruckNo"]"
+                                       asp-route-unitId="@Context.Request.Query["unitId"]">»</a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="disabled"><span>»</span></li>
+                            }
+
+                        </ul>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

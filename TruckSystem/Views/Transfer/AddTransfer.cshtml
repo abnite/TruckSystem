@@ -1,0 +1,111 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TransferViewModel
+@{
+    DateTime today = DateTime.UtcNow;
+    var newToday = today.ToString("yyyy-MM-dd hh:mm");
+
+    var userName = User.Identity.Name;
+    var staff =await Db.Users.Where(i => i.UserName == userName).FirstOrDefaultAsync();
+
+    int TruckEntryID= ViewBag.EntryID;
+    int containerID = ViewBag.ContainerID;
+
+    var getTtruckEntry =await Db.TruckEntries.Where(i => i.IsDeleted == false && i.UnitID == staff.Location && i.status==false).Include(i=>i.TruckRegister).ToListAsync();
+
+    var getContainerNo = await Db.ContainerAssignments.Where(i => i.ContainerID == containerID).FirstOrDefaultAsync();
+       // CDb.TmsContainers.Where(i => i.ContainerId == containerID).FirstOrDefault();
+    var getTruckNo =await Db.TruckEntries.Where(i => i.TruckEntryId == TruckEntryID).Include(i => i.TruckRegister).FirstOrDefaultAsync();
+
+    DateTime dateNow = DateTime.UtcNow;
+
+    var getLocation =await Db.Units.Where(i => i.UnitID == staff.Location).FirstOrDefaultAsync();
+
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Transfer </h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="TransferContainer" asp-route-Id="@TruckEntryID" role="form" method="post" enctype="multipart/form-data" asp-controller="Transfer" eval="CloseForm(data,$ajaxTarget,XHR)">
+        
+           
+            <div class="row">
+                <div class="col-lg-12" style="margin-bottom:20px;">
+                    <label class="label label-primary">Container No</label>
+                    <input readonly class="form-control" asp-for="ContainerNo" value="@getContainerNo.containerNo" type="text" />
+                </div>
+                <div class="col-lg-12" style="margin-bottom:20px;">
+                    <label class="label label-primary">Truck No</label>
+                    <input class="form-control" value="@getTruckNo.TruckRegister.TruckNo" readonly type="text" />
+                </div>
+                <div class="col-lg-12" style="margin-bottom:20px;">
+                    <label class="label label-primary">Transfer To</label>
+                    <select required class="form-control select2" asp-for="TransferTOEntryID" id="Select2">
+                        <option value="">Select Truck No </option>
+                        @{ foreach (var a in getTtruckEntry)
+                            {
+                <option value="@a.TruckEntryId">@a.TruckRegister.TruckNo</option> } }
+
+                    </select>
+                </div>
+                <div class="col-lg-12" style="margin-bottom:20px;">
+                    <label class="label label-primary">Status </label>
+                    <select required class="form-control" asp-for="Status">
+                        <option value="">Select Container</option>
+                        <option value="Full">Full</option>
+                        <option value="Partial">Partial</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-12" style="margin-bottom:20px;">
+                    <label class="label label-primary">Reason</label>
+                    <textarea required asp-for="Reason" class="form-control" type="text"></textarea>
+                </div>
+                <div class="col-lg-12" style="margin-bottom:20px;">
+                    <label class="label label-primary">Truck No</label>
+                    <input asp-for="DateTransfered" value="@newToday" class="form-control" type="datetime-local" />
+                </div>
+
+                <input asp-for="TruckEntryId" value="@TruckEntryID" type="hidden" />
+                <input asp-for="ContinerID" value="@containerID" type="hidden" />
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>
+

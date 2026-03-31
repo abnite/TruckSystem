@@ -1,0 +1,114 @@
+@model TruckSystem.ApplicationClass.PaginatedList<TmsTruckDailyAssignment>
+
+@{
+    ViewBag.Title = "Today's Truck Assignments";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck"></i> Today's Assignments
+        <small>Trucks assigned to your terminal</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-success">
+                <div class="box-header">
+                    <h3 class="box-title">Active Assignments for @DateTime.Today.ToString("dddd, MMMM dd")</h3>
+                    <div class="box-tools">
+                        <form asp-action="TerminalAssignments" method="get" class="input-group input-group-sm" style="width: 250px;">
+                            <input type="text" name="searchString" class="form-control pull-right" placeholder="Search..." value="@ViewData["CurrentFilter"]">
+                            <div class="input-group-btn">
+                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
+                                <a asp-action="TerminalAssignments" class="btn btn-default"><i class="fa fa-refresh"></i></a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="box-body">
+                    @if (!Model.Any())
+                    {
+                        <div class="alert alert-info">
+                            <h4><i class="icon fa fa-info"></i> No assignments found!</h4>
+                            No trucks match your search criteria.
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Truck No</th>
+                                    <th>Color</th>
+                                    <th>Axle Type</th>
+                                    <th>Assignment Time</th>
+                                    <th>Expires At</th>
+                                    <th>Terminal</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td>@item.TmsTruckRegister?.TruckNo.ToUpper()</td>
+                                        <td>@item.TmsTruckRegister?.colour</td>
+                                        <td>@item.TmsTruckRegister?.AxleType</td>
+                                        <td>@item.DateAdded.ToString("hh:mm tt")</td>
+                                        <td>@item.ExpiryDate.ToString("hh:mm tt")</td>
+                                        <td>@item.Unit?.UnitName</td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="@Url.Action("EnterTerminal", "TmsTruck", new { truckId = item.TmsTruckRegisterId })"
+                                                   class="btn btn-sm btn-primary"
+                                                   title="Enter Terminal">
+                                                    <i class="fa fa-sign-in"></i> Enter Terminal
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+                <div class="box-footer clearfix">
+                    @{
+                        var prevDisabled = !Model.HasPreviousPage ? "disabled" : "";
+                        var nextDisabled = !Model.HasNextPage ? "disabled" : "";
+                    }
+
+                    <ul class="pagination pagination-sm no-margin pull-right">
+                        <li class="@prevDisabled">
+                            <a asp-action="TerminalAssignments"
+                               asp-route-pageNumber="@(Model.PageIndex - 1)"
+                               asp-route-searchString="@ViewData["CurrentFilter"]"
+                               asp-route-pageSize="@Model.PageSize">&laquo;</a>
+                        </li>
+                        @for (int i = 1; i <= Model.TotalPages; i++)
+                        {
+                            <li class="@(i == Model.PageIndex ? "active" : "")">
+                                <a asp-action="TerminalAssignments"
+                                   asp-route-pageNumber="@i"
+                                   asp-route-searchString="@ViewData["CurrentFilter"]"
+                                   asp-route-pageSize="@Model.PageSize">@i</a>
+                            </li>
+                        }
+                        <li class="@nextDisabled">
+                            <a asp-action="TerminalAssignments"
+                               asp-route-pageNumber="@(Model.PageIndex + 1)"
+                               asp-route-searchString="@ViewData["CurrentFilter"]"
+                               asp-route-pageSize="@Model.PageSize">&raquo;</a>
+                        </li>
+                    </ul>
+                    <div class="pull-left" style="margin-top: 20px;">
+                        Showing @Model.FirstItemOnPage to @Model.LastItemOnPage of @Model.TotalItems entries
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

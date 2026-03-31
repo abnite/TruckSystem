@@ -1,0 +1,394 @@
+@model TmsInterchangeViewModel
+
+@{
+    var trucks = ViewBag.AvailableTrucks as List<TruckViewModel>;
+}
+
+<section class="content-header">
+    <h1>
+        Add Interchange To Truck
+        <small>@Model.TruckNo</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger">
+                    @Model.ErrorMessage
+                </div>
+            }
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title">Truck Search</h3>
+                </div>
+                <div class="box-body">
+                    <form asp-action="SearchTruckInterchange" method="post" class="form-horizontal">
+                        <div class="form-group">
+                            <label class="col-md-2 control-label">Truck Number</label>
+                            <div class="col-md-6">
+                                <select asp-for="TruckNo" class="form-control select2" data-placeholder="Select a truck">
+                                    <option value=""></option>
+                                    @if (trucks != null)
+                                    {
+                                        foreach (var item in trucks)
+                                        {
+                                            <option value="@item.TruckNo">@item.TruckNo</option>
+                                        }
+                                    }
+                                </select>
+                                <span asp-validation-for="TruckNo" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa fa-search"></i> Search
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.TruckId != Guid.Empty)
+            {
+                <!-- Truck Information Section -->
+                <div class="box box-info">
+                    <div class="box-header">
+                        <h3 class="box-title">Truck Information</h3>
+                        <div class="box-tools pull-right">
+                            @if (string.IsNullOrEmpty(Model.InterchangeNo))
+                            {
+                                <!--<button id="addInterchangeBtn" class="btn btn-success">
+                                    <i class="fa fa-plus"></i> Add Interchange
+                                </button>-->
+                                @if (Model.AssignedContainers != null && Model.AssignedContainers.Any())
+                                {
+
+                                    <form asp-action="AddInterchangeForm" method="post" style="display: inline;">
+                                        <input type="hidden" name="TruckId" value="@Model.TruckId"/>
+                                        <input type="hidden" name="DONumbers" value="@string.Join(", ", Model.DONumbers)"/>
+                                        <input type="hidden" name="BLNumbers" value="@string.Join(", ", Model.BLNumbers)"/>
+                                        <input type="hidden" name="AgencyNames" value="@string.Join(", ", Model.AgencyNames)"/>
+                                        <input type="hidden" name="GoodsDescriptions" value="@string.Join(", ", Model.GoodsDescriptions)"/>
+                                        <input type="hidden" name="VesselNames" value="@string.Join(", ", Model.VesselName)"/>
+                                        <input type="hidden" name="ShippingLines" value="@string.Join(", ", Model.ShippingLine)"/>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fa fa-plus"></i> Add Interchange
+                                        </button>
+                                    </form>
+                                    <a asp-action="ContainerCondition" asp-route-TruckEntryId="@Model.TruckId"
+                                       class="btn btn-primary">
+                                        <i class="fa fa-box"></i> Add Container Condition
+                                    </a>
+                                    <a asp-action="ContainerSerialNo" asp-route-TruckEntryId="@Model.TruckId"
+                                       class="btn btn-primary">
+                                        <i class="fa fa-box"></i> Add Container Seal No
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="alert alert-info d-block mt-2">
+                                        No Containers Assigned. Please assign containers.
+                                    </span>
+                                }
+
+                            }
+                            else
+                            {
+                                <a asp-action="ContainerSerialNo" asp-route-TruckEntryId="@Model.TruckId"
+                                   class="btn btn-primary">
+                                    <i class="fa fa-box"></i> Add Container Seal No
+                                </a>
+                                <a asp-action="PrintInterchange" asp-controller="TmsExitTruck" asp-route-id="@Model.InterchangeNo"
+                                   class="btn btn-primary">
+                                    <i class="fa fa-print"></i> Print Interchange
+                                </a>
+                                <span class="label label-success">Interchange Assigned</span>
+                            }
+                        </div>
+    </div>
+    <div class="box-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label><strong>Truck No:</strong></label>
+                    <p>@Model.TruckNo</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Driver:</strong></label>
+                    <p>@Model.DriverName</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>License No:</strong></label>
+                    <p>@Model.DriverLicense</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Interchange No:</strong></label>
+                    <p>@Model.InterchangeNo</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Vessel Arrival date:</strong></label>
+                    <p>@string.Join(", ", Model.VesselArrivalDate)</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Shipping Line:</strong></label>
+                    <p>@string.Join(", ", Model.ShippingLine)</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>BL No:</strong></label>
+                    <p>@string.Join(", ", Model.BLNumbers)</p>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label><strong>Entry Date:</strong></label>
+                    <p>@Model.EntryDate.ToString("dd MMM yyyy HH:mm")</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Axel Type:</strong></label>
+                    <p>@Model.AxelType</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Loading Type:</strong></label>
+                    <p>@Model.LoadingType</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Agency:</strong></label>
+                    <p>@string.Join(", ", Model.AgencyNames)</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Voyage Number:</strong></label>
+                    <p>@string.Join(", ", Model.VoyageNumber)</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>Vessel Name:</strong></label>
+                    <p>@string.Join(", ", Model.VesselName)</p>
+                </div>
+                <div class="form-group">
+                    <label><strong>DO :</strong></label>
+                    <p>@string.Join(", ", Model.DONumbers)</p>
+                </div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="form-group">
+                    <label><strong>Goods Description:</strong></label>
+                    <p>@string.Join(", ", Model.GoodsDescriptions)</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+}
+
+<!-- Assigned Containers Section -->
+                @if (Model.AssignedContainers != null && Model.AssignedContainers.Any())
+                {
+                    <div class="box box-info">
+                        <div class="box-header">
+                            <h3 class="box-title">Assigned Containers</h3>
+                        </div>
+                        <div class="box-body">
+                            <table class="table table-bordered">
+                                <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Container No</th>
+                                    <th>Size</th>
+                                    <th>Status</th>
+                                    <th>Seal No.</th>
+                                    <th>Date Added</th>
+                                    <th>Added By</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var (container, index) in Model.AssignedContainers.Select((c, i) => (c, i)))
+                                {
+                                    <tr>
+                                        <td>@(index + 1)</td>
+                                        <td>@container.ContainerNo</td>
+                                        <td>@container.Size ft</td>
+                                        <td>@container.LoadingStatus</td>
+                                        <td>@container.SerialNo</td>
+                                        <td>@container.DateLoaded.ToString("dd MMM yyyy HH:mm")</td>
+                                        <td>@container.AddedBy</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+
+                <!-- Container Conditions Section -->
+                @if (Model.AssignedContainers != null && Model.ContainerConditions.Any())
+                {
+                    <div class="box box-info">
+                        <div class="box-header">
+                            <h3 class="box-title">Container Conditions</h3>
+                        </div>
+                        <div class="box-body">
+                            <table class="table table-bordered">
+                                <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Container No</th>
+                                    <th>Condition</th>
+                                    <th>Damaged Part</th>
+                                    <th>Date Added</th>
+                                    <th>Added By</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var (condition, index) in Model.ContainerConditions.Select((c, i) => (c, i)))
+                                {
+                                    <tr>
+                                        <td>@(index + 1)</td>
+                                        <td>@condition.ContainerNo</td>
+                                        <td>@condition.Condition</td>
+                                        <td>@condition.DamagePart</td>
+                                        <td>@condition.DateAdded?.ToString("dd MMM yyyy HH:mm")</td>
+                                        <td>@condition.AddedBy</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            
+        </div>
+    </div>
+</section>
+
+<!-- Interchange Modal -->
+<div class="modal fade" id="interchangeModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Interchange Details</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="interchangeModalBody">
+                <!-- Form will be loaded here via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Initialize select2
+            $('.select2').select2();
+
+            // Handle add interchange button click
+            $('#addInterchangeBtn').click(function(e) {  // Fixed: added 'e' parameter
+                e.preventDefault();
+
+                // Get the form data properly
+                var formData = {
+                    TruckId: '@Model.TruckId',
+                    BLNumbers: @Json.Serialize(Model.BLNumbers),
+                    DONumbers: @Json.Serialize(Model.DONumbers),
+                    GoodsDescriptions: @Json.Serialize(Model.GoodsDescriptions),
+                    AgencyNames: @Json.Serialize(Model.AgencyNames),
+                    VesselNames: @Json.Serialize(Model.VesselName),
+                    ShippingLines: @Json.Serialize(Model.ShippingLine),
+                    
+                };
+
+                // Load the form via AJAX
+                $.ajax({
+                    url: '@Url.Action("GetInterchangeForm", "TmsExitTruck")',  // Changed to GetInterchangeForm
+                    type: 'POST',
+                    data: { truckId: '@Model.TruckId' },
+                    success: function(response) {
+                        $('#interchangeModalBody').html(response);
+                        $('#interchangeModal').modal('show');
+
+                        // Initialize any plugins for the form
+                        $('.select2').select2();
+                        $('.datepicker').datepicker({
+                            format: 'yyyy-mm-dd',
+                            autoclose: true
+                        });
+                    },
+                    error: function(xhr) {
+                        console.error(xhr.responseText);
+                        alert('Error loading interchange form');
+                    }
+                });
+            });
+
+            // Handle form submission
+            $(document).on('submit', '#interchangeForm', function(e) {
+                e.preventDefault();
+                var form = $(this);
+                var submitBtn = form.find('button[type="submit"]');
+
+                // Disable button during submission
+                submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+
+                $.ajax({
+                    url: form.attr('action'),
+                    type: 'POST',
+                    data: form.serialize(),
+                    success: function(response) {
+                        if (response.success) {
+                            $('#interchangeModal').modal('hide');
+                            toastr.success('Interchange added successfully: ' + response.interchangeNo);
+
+                            // Refresh after delay to show success message
+                            setTimeout(function() {
+                                window.location.reload();
+                            }, 1500);
+                        } else {
+                            // Show validation errors
+                            if (response.errors) {
+                                var errors = '';
+                                $.each(response.errors, function(key, value) {
+                                    errors += value + '<br>';
+                                });
+                                toastr.error(errors, 'Validation Errors');
+                            } else {
+                                $('#interchangeModalBody').html(response);
+                            }
+                        }
+                    },
+                    error: function(xhr) {
+                        var errorMessage = xhr.responseJSON?.message || 'Error saving interchange';
+                        toastr.error(errorMessage);
+                    },
+                    complete: function() {
+                        submitBtn.prop('disabled', false).html('Submit');
+                    }
+                });
+            });
+        });
+
+        // Helper function to add dynamic fields
+        function addField(containerId, fieldName) {
+            var html = `<div class="input-group mb-2">
+                <input name="${fieldName}" class="form-control" />
+                <div class="input-group-append">
+                    <button class="btn btn-outline-danger" type="button" onclick="removeField(this)">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+            </div>`;
+            $(`#${containerId}`).append(html);
+        }
+
+        function removeField(button) {
+            $(button).closest('.input-group').remove();
+        }
+    </script>
+}

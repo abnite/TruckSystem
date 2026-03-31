@@ -1,0 +1,365 @@
+﻿@model SearchTruckViewModel
+@{
+    ViewData["Title"] = "Truck History";
+    int TruckId = ViewBag.Truck;
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var GetTrucks = Db.TruckRegisters.Where(i => i.IsDeleted == false).ToList();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var trucks = Db.TruckEntries.Where(i => i.TruckEntryId == TruckId && i.IsDeleted == false).Include(i => i.CreatedBy).Include(i => i.Unit).Include(i => i.TruckRegister).Include(i => i.Driver).FirstOrDefault();
+    var GetContainers = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId).Include(i => i.CreatedBy)/*.Include(i => i.ContainerDetail)*/.Include(i => i.TruckEntry).ToList();
+    var GetCon = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId).Include(i => i.CreatedBy)/*.Include(i => i.ContainerDetail)*/.Include(i => i.TruckEntry).Count();
+    var GetExit = Db.ExitTrucks.Where(i => i.TruckEntryId == TruckId).FirstOrDefault();
+
+}
+
+
+<section class="content-header">
+    <h1>
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-car"></i> Truck History</h3>
+        </div>
+        <small> </small>
+        @{ if (GetExit != null)
+            {
+                <a title=" print" class="btn btn-primary btn-sm pull-right" onclick="printDiv('PrintHistory')">
+                    <i class="fa fa-plus-circle"></i> Print
+                </a>
+            }
+        }
+    </h1>
+    <div class="row col-lg-12" style="margin-bottom:10px;">
+
+    </div>
+
+
+</section>
+<div id="PrintHistory">
+    <section class="content">
+        <div class="box box-primary">
+            <div class="box-header">
+                @*<h3 class="box-title"><i class="fa fa-car"></i> Truck History</h3>*@
+                @*<div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>*@
+                <div>
+
+                    <table id="printHeader" style="border:none; width:100%">
+
+                        <tr>
+                            <td colspan="4" style="font:40px; text-align:center"> <img src="~/dist/img/gpha.png" width="60%" alt="User Image" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" style="text-align:center; margin-top:-10px"><h1><strong>Truck History</strong></h1></td>
+
+                        </tr>
+
+                    </table>
+
+                </div>
+
+               
+
+            </div>
+            <div class="box-body">
+                <table class="table table-bordered table-striped">
+                    <tbody>
+
+                        <tr>
+                            <td colspan="4" style="text-align:center"><strong>Entry Information</strong></td>
+
+                        </tr>
+                        <tr>
+                            <td><strong>Truck No</strong></td>
+                            <td>@trucks.TruckRegister.TruckNo</td>
+                            <td><strong>Drivers Name</strong></td>
+                            <td>@trucks.Driver.FirstName.ToUpper() @trucks.Driver.LastName.ToUpper()</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Driver License No.</strong></td>
+                            <td>@trucks.Driver.LicenseNo.ToUpper()</td>
+                            <td><strong>Entry Date</strong></td>
+                            <td>@trucks.DateArrival.ToString("dd MMM, yyyy HH:mm")</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Axel Type</strong></td>
+                            <td>@trucks.TruckRegister.AxleType</td>
+                            @{
+                                DateTime StartDate = trucks.DateArrival;
+
+                                DateTime EndDate = DateTime.UtcNow;
+
+                                int days = (EndDate - StartDate).Days;
+                                <td><strong>Days Spent</strong></td>
+                                <td>@days</td>
+                            }
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </section>
+    @{
+        if (GetCon > 0)
+        {
+            <table style="border:none; width:100%">
+                <tr>
+                    <td style="width:33%"></td>
+                    <td style="width:33%; text-align: center">
+
+
+                        <a href="#" class="btn btn-info btn-lg">
+                            <span class="glyphicon glyphicon-arrow-down"></span>
+                        </a>
+
+                    </td>
+                    <td style="width:33%"></td>
+                </tr>
+            </table>
+
+            <section class="content">
+                <div class="row">
+                    <div class="col-xs-12">
+
+                        <div class="box box-primary">
+
+                            <!-- /.box-header -->
+                            <div class="box-body">
+                                @*<form asp-action="SearchTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="History" eval="CloseForm(data,$ajaxTarget,XHR)">
+                                        <div class="row col-lg-12" style="margin-bottom:10px;">
+                                            <h4 class="box-title"><i class=""></i> Truck No : <span class="alert alert-info">@trucks.TruckRegister.TruckNo</span>   Entry Date:<span class="alert alert-warning">@trucks.DateArrival.ToString("dd MMM, yyyy HH:mm")</span> Exit Date    :<span class="alert alert-danger"> @GetExit.DateExit.ToString("dd MMM, yyyy HH:mm")</span> </h4>
+
+
+
+                                            <div class="col-lg-12">
+
+                                            </div>
+
+                                        </div>
+                                    </form>*@
+
+                                <!-- /.modal -->
+                                @{
+                                    if (TruckId > 0)
+                                    {
+
+                                        <table class="table table-bordered table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <td colspan="8" style="text-align:center"><strong>Assigned Containers</strong></td>
+
+                                                </tr>
+                                                <tr style="font-size:12px;">
+                                                    <th>No</th>
+                                                    <th>container No</th>
+                                                    <th>Size</th>
+
+                                                    <th>Loaded Date</th>
+                                                    <th>Loading type</th>
+                                                    <th>Location</th>
+                                                    <th>WayBill No</th>
+                                                    <th>WayBill Date</th>
+
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @{ var counter1 = 1;
+                                                    foreach (var u in GetContainers)
+                                                    {
+                                                        var getTruckExit = Db.ExitTrucks.Where(i => i.TruckEntryId == u.TruckEntryId).FirstOrDefault();
+                                                        var countFullCcontainer = Db.ContainerAssignments.Where(i => i.TruckEntryId == u.TruckEntryId && i.ContainerLoadingSatus == "Full" && i.IsDeleted == false).Count();
+                                                        var countPartialCcontainer = Db.ContainerAssignments.Where(i => i.TruckEntryId == u.TruckEntryId && i.ContainerLoadingSatus == "Partial" && i.IsDeleted == false).Count();
+                                                        <tr style="font-size:12px;">
+                                                            <td>@counter1</td>
+                                                            <td>@u.containerNo</td>
+                                                            <td>@u.ContainerSize</td>
+                                                           
+                                                            <td>@u.DateLoaded.ToShortDateString()</td>
+                                                           
+                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                            <td>@u.TruckEntry.Unit.UnitName</td>
+
+                                                            @{  if (u.SessionContainerID == 0)
+                                                                {
+                                                                    var GetWaybill = (from tbw in CDb.TmsBillingWaybills
+                                                                                      join ti in CDb.TmsInvoices on tbw.InvoiceId equals ti.InvoiceId
+                                                                                      join tic in CDb.TmsInvoiceContainers on ti.InvoiceId equals tic.InvoiceId
+                                                                                      join tsc in CDb.TmsSessionContainers on tic.SessionContainerId equals tsc.SessionContainerId
+                                                                                      join tc in CDb.TmsContainers on tsc.ContainerId equals tc.ContainerId
+                                                                                     /* join tbw in CDb.TmsBillingWaybills on tic.WaybillId equals tbw.WaybillId*/
+                                                                                      where tc.ContainerId == u.ContainerID
+                                                                                      select new
+                                                                                      {
+                                                                                          wayBillNo = tbw.WaybillNumber,
+                                                                                          WayBillDate = tbw.WaybillDate,
+                                                                                          AgentID = tbw.AgentOperativeIdNo,
+                                                                                          AgentName = tbw.AgentOperativeName,
+                                                                                      }).ToList();
+
+                                                                    if (GetWaybill == null)
+                                                                    {
+                                                                      <td> </td>
+                                                                      <td> </td>
+                                                                    }
+                                                                    else
+                                                                     {
+                                                                     var getWayB = "";
+                                                                     var getWayBDate = "";
+                                                                     var getBrake = "; ";
+                                                                     foreach(var w in GetWaybill)
+                                                                     {
+                                                                     getWayB += w.wayBillNo + getBrake;
+                                                                     getWayBDate += w.WayBillDate + getBrake;
+                                                                      }
+
+                                                                      if (@getWayB == "")
+                                                                      {
+                                                                       <td>   </td>
+                                                                      <td>   </td>
+                                                                       }
+                                                                                    else
+                                                                                    {
+                                                                                        <td> @getWayB  </td>
+                                                                                        <td> @getWayBDate</td>
+                                                                                    }
+                                                                        }
+
+                                                    }
+                                                    else
+                                                    {
+                                                        var GetWaybill = (from ti in CDb.TmsInvoices
+                                                                          join tic in CDb.TmsInvoiceContainers on ti.InvoiceId equals tic.InvoiceId
+                                                                          join tsc in CDb.TmsSessionContainers on tic.SessionContainerId equals tsc.SessionContainerId
+                                                                          join tc in CDb.TmsContainers on tsc.ContainerId equals tc.ContainerId
+                                                                          join tbw in CDb.TmsBillingWaybills on tic.WaybillId equals tbw.WaybillId
+                                                                          where tsc.SessionContainerId == u.SessionContainerID
+                                                                          select new
+                                                                          {
+                                                                              wayBillNo = tbw.WaybillNumber,
+                                                                              WayBillDate = tbw.WaybillDate,
+                                                                              AgentID = tbw.AgentOperativeIdNo,
+                                                                              AgentName = tbw.AgentOperativeName,
+                                                                          }).FirstOrDefault();
+
+                                                                if (GetWaybill == null)
+                                                                {
+                                                                    <td> </td>
+                                                                    <td> </td>
+                                                                }
+                                                                else
+                                                                {
+                                                                    if (@GetWaybill.wayBillNo == null || @GetWaybill.wayBillNo == "")
+                                                                    {
+                                                                        <td>   </td>
+                                                                        <td>   </td>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <td> @GetWaybill.wayBillNo  </td>
+                                                                        <td> @GetWaybill.WayBillDate  </td>
+                                                                    }
+                                                                }
+
+                                                    }
+                                                             }
+
+
+                                                        </tr>
+                                                        counter1++;
+                                                    }
+                                                }
+                                            </tbody>
+
+
+                                        </table>
+                                    }
+                                }
+                            </div>
+                            <!-- /.box-body -->
+                        </div>
+                        <!-- /.box -->
+                        <!-- /.box -->
+                    </div>
+                    <!-- /.col -->
+                </div>
+                <!-- /.row -->
+            </section>
+        }
+
+
+    }
+
+    @{
+        if (GetExit != null)
+        {
+            <table style="border:none; width:100%">
+                <tr>
+                    <td style="width:33%"></td>
+                    <td style="width:33%; text-align: center">
+
+
+                        <a href="#" class="btn btn-info btn-lg">
+                            <span class="glyphicon glyphicon-arrow-down"></span>
+                        </a>
+
+                    </td>
+                    <td style="width:33%"></td>
+                </tr>
+            </table>
+            <section class="content">
+                <div class="box box-primary">
+
+                    <div class="box-body">
+                        <table class="table table-bordered table-striped">
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" style="text-align:center"><strong>Exit Information</strong></td>
+
+                                </tr>
+                                <tr>
+                                    <td><strong>Date Exited</strong> : @GetExit.DateExit.ToString("dd MMM, yyyy HH:mm")</td>
+                                    <td><strong>Interchange No : </strong>@GetExit.InterchangeNo</td>
+                                    <td><strong>WayBill Number No : </strong>@GetExit.WayBillNo</td>
+                                    <td></td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+
+
+    }
+
+</div>
+@section Scripts{
+    <script>
+        $(function () {
+            //Initialize Select2 Elements
+            $('.select2').select2()
+        })
+    </script>
+    <script>
+        function printDiv(PrintHistory) {
+            var printContents = document.getElementById(PrintHistory).innerHTML;
+            var originalContents = document.body.innerHTML;
+
+            document.body.innerHTML = printContents;
+
+            window.print();
+
+            document.body.innerHTML = originalContents;
+        }
+    </script>
+
+}
+

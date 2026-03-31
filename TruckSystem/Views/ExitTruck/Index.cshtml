@@ -1,0 +1,1102 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ExitTruckViewModel
+@{
+    var DataHelper = new GenerateClass(Db);
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var GetTrucks = Db.TruckEntries.Where(i => i.IsDeleted == false && i.status == false && i.TruckRegister.IsAvailable == false && i.UnitID == staff.Location).Include(i => i.TruckRegister).Include(i => i.Unit).ToList();
+    if (User.IsInRole("Admin"))
+    {
+        GetTrucks = Db.TruckEntries.Where(i => i.IsDeleted == false && i.status == false && i.TruckRegister.IsAvailable == false).Include(i => i.TruckRegister).Include(i => i.Unit).ToList();
+
+    }
+    int TruckId = ViewBag.Truck;
+    int freeDays = 0;
+    int paidDays = 0;
+    double days = 0;
+    double waiveDays = 0;
+    double FinalDays = 0;
+    int countDays = 0;
+    double payDay = 0;
+    double terminalPayableDays = 0;
+    // var userName = User.Identity.Name;
+    var getUserInfo = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var getFreeDays = await Db.Units.Where(i => i.UnitID == getUserInfo.Location).Select(i => i.UnitFreeDays).FirstAsync();
+    freeDays = Convert.ToInt32(getFreeDays);
+    var getAmount = await Db.ExtraDaysCharges.Where(i => i.status == true).FirstOrDefaultAsync();
+    string ContainerNo = ViewBag.containerNo;
+    var TruckEntry = await Db.TruckEntries.Where(i => i.TruckEntryId == TruckId && i.IsDeleted == false && i.status == false).Include(i=>i.Unit).FirstOrDefaultAsync();
+
+    var ByPass = await Db.ByPassDays.Where(i => i.ByPass == true).CountAsync();
+
+    var getHolidays = await Db.publicHolidays.Where(i => i.IsDeleted == false).Select(i => i.PublicHolidayDate).ToListAsync();
+
+    var TruckDetails = await Db.TruckRegisters.Where(i => i.TruckID == 0 && i.IsDeleted == false).FirstOrDefaultAsync();
+    var DriverDetails = await Db.Drivers.Where(i => i.DriverID == 0 && i.IsDeleted == false).FirstOrDefaultAsync();
+    //var ContainerDetails = Db.ContainerDetails.Where(i => i.IsDeleted == false && i.status == false).Include(i => i.CreatedBy).Include(i => i.Unit).ToList();
+    var getAssignContainers = await Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.IsDeleted==false && i.TruckEntry.status == false).Include(i => i.TruckEntry).Include(i=>i.CreatedBy)/*.Include(i => i.ContainerDetail)*/.ToListAsync();
+    var getAssignCont = await Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.IsDeleted==false && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.CountAsync();
+
+
+    var TruckWaitingArea = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckId).Include(i => i.TruckEntry).Include(i => i.CreatedBy).Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry.Driver).ToListAsync();
+
+    var checkPayment = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckId && i.InvoiceNo == null).CountAsync();
+    var countWaitingArea = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckId).CountAsync();
+
+
+    var WaivedTruck = await Db.Waivers.ToListAsync();
+    if (TruckId > 0)
+    {
+        TruckEntry = await Db.TruckEntries.Where(i => i.TruckEntryId == TruckId && i.IsDeleted == false && i.status == false).FirstOrDefaultAsync();
+        TruckDetails = await Db.TruckRegisters.Where(i => i.TruckID == TruckEntry.TruckID && i.IsDeleted == false).FirstOrDefaultAsync();
+        DriverDetails = await Db.Drivers.Where(i => i.DriverID == TruckEntry.DriverID).FirstOrDefaultAsync();
+        getAssignContainers = await Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.IsDeleted==false  && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.ToListAsync();
+        getAssignCont = await Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.IsDeleted==false  && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.CountAsync();
+
+
+        TruckWaitingArea = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckId).Include(i => i.TruckEntry).Include(i => i.CreatedBy).Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry.Driver).ToListAsync();
+
+        TruckWaitingArea = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckId).Include(i => i.TruckEntry).Include(i => i.CreatedBy).Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry.Driver).ToListAsync();
+
+        //  DateTime StartDate =( TruckEntry.DateArrival).Date;
+
+        //   DateTime EndDate = (DateTime.Now).Date;
+        var Waivedcount = await Db.Waivers.Where(i => i.TruckEntryId == TruckId).CountAsync();
+        if (Waivedcount > 0)
+        {
+            WaivedTruck = await Db.Waivers.Where(i => i.TruckEntryId == TruckId && i.IsDeleted == false).ToListAsync();
+            waiveDays = WaivedTruck.Sum(i => i.WaivedDays);
+            DateTime StartDate = (TruckEntry.DateArrival).Date;
+
+            DateTime EndDate = (DateTime.UtcNow).Date;
+
+
+            /* //  double day = 1 + (EndDate - StartDate).Days;
+             double day = (EndDate - StartDate).Days;
+             TimeSpan ts = new TimeSpan(1, 0, 0, 0);
+             //TimeSpan dt3 = (EndDate - StartDate) + ts;
+             TimeSpan dt3 = (EndDate - StartDate) + ts;
+             countDays = 0;
+
+             for (int i = 1; i <= dt3.Days + 1; i++)
+             {
+                 StartDate = StartDate.Add(ts);
+                 if (StartDate.DayOfWeek != DayOfWeek.Sunday && !getHolidays.Result.Contains(StartDate))
+                 {
+                     countDays++;
+                 }
+             }*/
+          
+
+            int PayableNight = await DataHelper.GetNumberOfNights(StartDate, EndDate);
+
+            //days = 1 + (EndDate - StartDate).Days;
+            days = (EndDate - StartDate).Days;
+            FinalDays = (PayableNight - waiveDays) - freeDays;
+
+
+            if (FinalDays < 0)
+            {
+                FinalDays = 0;
+            }
+          /*  var getPaymentcount = Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Count();
+            if (getPaymentcount > 0)
+            {
+                var getPaymentDays = Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Sum(i => i.Paiddays);
+                paidDays = getPaymentDays;
+                FinalDays = FinalDays - getPaymentDays;
+            }
+            */
+
+
+
+        }
+        if (TruckEntry != null)
+        {
+
+            var getDaysSpentWaitingArea = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckEntry.TruckEntryId).SumAsync(i => i.PayableDays);
+
+            var getwaitingArea = await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckEntry.TruckEntryId).ToListAsync();
+            var getOutstanding = await Db.outstandingDays.Where(i => i.TruckEntryId == TruckId).ToListAsync();
+
+            double sum = 0;
+            double OutStandingSum = 0;
+            foreach (var w in getwaitingArea)
+            {
+                DateTime entryDate = w.EntryDate.Date;
+                DateTime ExitDate = DateTime.UtcNow.Date;
+
+                if (w.ExitDate != null)
+                {
+                    ExitDate = Convert.ToDateTime(w.ExitDate).Date;
+                }
+
+                /*  TimeSpan ts1 = new TimeSpan(1, 0, 0, 0);
+                  //TimeSpan dtfinal = ((ExitDate - entryDate)) + ts1;
+                  TimeSpan dtfinal = ((ExitDate - entryDate));
+                  countDays = 0;
+
+                  for (int i = 1; i <= dtfinal.Days; i++)
+                  {
+                      entryDate = entryDate.Add(ts1);
+                      if (entryDate.DayOfWeek != DayOfWeek.Sunday && !getHolidays.Result.Contains(entryDate))
+                      {
+                          countDays++;
+                      }
+                  }*/
+                int PayableNight2 = await DataHelper.GetNumberOfNights(entryDate, ExitDate);
+
+                //double Payabledays = 1 + ((ExitDate - entryDate).Days);
+                double Payabledays = ((ExitDate - entryDate).Days);
+                // sum += Payabledays;
+                sum += PayableNight2++;
+
+            }
+
+            if (getOutstanding != null)
+            {
+                OutStandingSum += getOutstanding.Sum(o => o.DaysPaid);
+            }
+            // DateTime StartDate = u.DateArrival;
+            //DateTime EndDate = DateTime.UtcNow;
+
+            // double days = 1 + ((EndDate - StartDate).Days);
+            payDay = sum - 1;
+            if (getwaitingArea.Count == 0)
+            {
+                payDay = sum;
+            }
+
+
+            DateTime StartDate = (TruckEntry.DateArrival).Date;
+
+            DateTime EndDate = (DateTime.UtcNow).Date;
+
+            //days = 1 + (EndDate - StartDate).Days;
+            days = (EndDate - StartDate).Days;
+            /* 
+                        TimeSpan Payablets = new TimeSpan(1, 0, 0, 0);
+                        TimeSpan Payabledt3 = ((EndDate - StartDate)) + Payablets;
+                        int countDaysPayable = 0;
+
+
+                        for (int i = 1; i < Payabledt3.Days + 1; i++)
+                        {
+                            StartDate = StartDate.Add(Payablets);
+                            if (StartDate.DayOfWeek != DayOfWeek.Sunday && !getHolidays.Result.Contains(StartDate))
+                            {
+                                countDaysPayable++;
+                            }
+                        }*/
+            int PayableNight =await DataHelper.GetNumberOfNights(StartDate, EndDate);
+            terminalPayableDays = PayableNight - freeDays;
+            if (terminalPayableDays <= 0)
+            {
+                terminalPayableDays = 0;
+            }
+
+            if (FinalDays == 0 && Waivedcount == 0)
+            {
+                FinalDays = sum - freeDays;
+                if (FinalDays <= 0)
+                {
+                    FinalDays = 0;
+                }
+                //  FinalDays = payDay - freeDays;
+                var getPaymentcount =await Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).CountAsync();
+                if (getPaymentcount > 0)
+                {
+                    var getPaymentDays = Db.PaymentDetails.Where(i => i.TruckEntryId == TruckId).Sum(i => i.Paiddays);
+                    paidDays = getPaymentDays;
+                    FinalDays = FinalDays - getPaymentDays;
+                }
+            }
+            FinalDays = FinalDays + OutStandingSum+ waiveDays;
+        }
+
+    } }
+
+
+<section class="content-header">
+    <h1>
+        Exit Truck
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-car"></i> Truck Exit</h3>
+            @*<div class="box-tools pull-right">
+                    <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                        <i class="fa fa-minus"></i>
+                    </button>
+
+                </div>*@
+            @{ if (TruckId > 0)
+                {
+                    /* if (FinalDays == 0)
+                     {
+                     <a title=" Exit Truck" asp-action="ExitTruck" asp-route-Id="@TruckEntry.TruckEntryId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                         <i class="fa fa-plus-circle"></i> Exit Truck
+                     </a>
+
+
+                     }*/
+                }
+            }
+        </div>
+        <div class="box-body">
+            <form asp-action="SearchTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="ExitTruck" eval="CloseForm(data,$ajaxTarget,XHR)">
+                <div class="row col-lg-12" style="margin-bottom:10px;">
+
+
+                    <Label class="label label-primary" Text="">Enter Truck Number</Label>
+                    <div class="col-md-6 input-group">
+                        <select asp-for="TruckNo" id="ddTruck" style="width:100%;" class="form-control select2">
+                            <option Value="">----Select Trucks ----</option>
+                            @{ foreach (var a in GetTrucks)
+
+                                {
+                                    <option value="@a.TruckRegister.TruckNo">@a.TruckRegister.TruckNo</option>
+                                } }
+                        </select>
+
+
+                        <span class="input-group-btn">
+                            <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                        </span>
+
+                    </div>
+                    <span asp-validation-for="TruckNo" style="color:red"></span>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+</section>
+@{ if (TruckDetails != null)
+    {
+        <section class="content">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-car"></i> Truck Exit</h3>
+                    @*<div class="box-tools pull-right">
+            <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                <i class="fa fa-minus"></i>
+            </button>
+
+        </div>*@
+
+
+
+                    @{
+                        if (checkPayment > 0)
+                        {
+                            if (countWaitingArea > 0)
+                            {
+                                @*<a title=" Exit Truck Without Payment" asp-action="AddExitTruckNoPayment" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                     <i class="fa fa-plus-circle"></i> Exit Truck Without Payment
+                    </a>*@
+                            }
+                        }
+
+                    }
+
+                    @{
+                        if (FinalDays >= terminalPayableDays)
+                        {
+                            var getexitInterchange = Db.ExitTrucks.Where(i => i.TruckEntryId == TruckEntry.TruckEntryId).FirstOrDefault();
+
+
+                            if (getexitInterchange != null)
+                            {
+                                if (getexitInterchange.InterchangeNo != null || getexitInterchange.InterchangeNo != "")
+                                {
+                                    <a title=" Exit Truck" asp-action="AddExitTruck" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" ata-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                        <i class="fa fa-plus-circle"></i> Exit Truck
+                                    </a>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                        <i class="icon fa fa-check"></i>  InterChange Not Added
+                                    </div>
+                                }
+                            }
+                            //else if (TruckEntry.Unit.UnitName != "Devanning")
+                            else if (!TruckEntry.Unit.UnitName.Contains("Devanning"))
+                            {
+                                double finalterminalPayableDays = terminalPayableDays - FinalDays;
+                                <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                    <i class="icon fa fa-check"></i>  Truck owing @finalterminalPayableDays Day(s) Payment
+                                </div>
+
+                                <a title=" Exit Truck" asp-action="AddExitTruck" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" ata-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                    <i class="fa fa-plus-circle"></i> Exit Truck
+                                </a>
+                            }
+                            else if (getAssignCont <= 0)
+                            {
+                                double finalterminalPayableDays = terminalPayableDays - FinalDays;
+                                <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                    <i class="icon fa fa-check"></i>  Truck owing @finalterminalPayableDays Day(s) Payment
+                                </div>
+
+                                <a title=" Exit Truck" asp-action="AddExitTruck" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" ata-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                    <i class="fa fa-plus-circle"></i> Exit Truck
+                                </a>
+                            }
+                            else
+                            {
+                                <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                    <i class="icon fa fa-check"></i>  InterChange Not Added
+                                </div>
+                            }
+
+
+
+                        }
+                        else
+                        {
+                            if (ByPass > 0)
+                            {
+
+                                var getexitInterchange = Db.ExitTrucks.Where(i => i.TruckEntryId == TruckEntry.TruckEntryId).FirstOrDefault();
+                                if (getexitInterchange != null)
+                                {
+                                    if (getexitInterchange.InterchangeNo != null || getexitInterchange.InterchangeNo != "")
+                                    {
+                                        double finalterminalPayableDays = terminalPayableDays - FinalDays;
+                                        <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                            <i class="icon fa fa-check"></i>  Truck owing @finalterminalPayableDays Day(s) Payment
+                                        </div>
+
+                                        <a title=" Exit Truck" asp-action="AddExitTruck" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" ata-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                            <i class="fa fa-plus-circle"></i> Exit Truck
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                            <i class="icon fa fa-check"></i>  InterChange Not Added
+                                        </div>
+                                    }
+                                }
+                               // else if (TruckEntry.Unit.UnitName != "Devanning")
+                               else if (!TruckEntry.Unit.UnitName.Contains("Devanning"))
+                                {
+                                    double finalterminalPayableDays = terminalPayableDays - FinalDays;
+                                    <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                        <i class="icon fa fa-check"></i>  Truck owing @finalterminalPayableDays Day(s) Payment
+                                    </div>
+
+                                    <a title=" Exit Truck" asp-action="AddExitTruck" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" ata-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                        <i class="fa fa-plus-circle"></i> Exit Truck
+                                    </a>
+                                }
+                                else if (getAssignCont <= 0)
+                                {
+                                    double finalterminalPayableDays = terminalPayableDays - FinalDays;
+                                    <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                        <i class="icon fa fa-check"></i>  Truck owing @finalterminalPayableDays Day(s) Payment
+                                    </div>
+
+                                    <a title=" Exit Truck" asp-action="AddExitTruck" asp-route-Id="@TruckId" asp-controller="ExitTruck" class="btn btn-success btn-sm pull-right" ata-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                        <i class="fa fa-plus-circle"></i> Exit Truck
+                                    </a>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                        <i class="icon fa fa-check"></i>  InterChange Not Added
+                                    </div>
+                                }
+
+                            }
+                            else
+                            {
+                                double finalterminalPayableDays = terminalPayableDays - FinalDays;
+                                <div class="alert alert-danger alert-dismissible pull-right" style="margin:10px">
+                                    <i class="icon fa fa-check"></i>  Truck owing @finalterminalPayableDays Day(s) Payment
+                                </div>
+                            }
+
+
+                        }
+                    }
+
+
+                </div>
+                <div class="box-body">
+                    <table class="table table-bordered table-striped">
+                        <tbody>
+                            <tr>
+                                <td><strong>Truck No</strong></td>
+                                <td>@TruckDetails.TruckNo</td>
+                                <td><strong>Drivers Name</strong></td>
+                                <td>@DriverDetails.FirstName.ToUpper() @DriverDetails.LastName.ToUpper()</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Driver License No.</strong></td>
+                                <td>@DriverDetails.LicenseNo.ToUpper()</td>
+                                <td><strong>Entry Date</strong></td>
+                                <td>@TruckEntry.DateArrival.ToString("dd MMM, yyyy HH:mm")</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Axel Type</strong></td>
+                                <td>@TruckDetails.AxleType</td>
+                                @{
+                                    <td><strong>Days Spent</strong></td>
+                                    <td>@days</td>
+                                }
+                            </tr>
+                            <tr>
+                                <td><strong>Waived day(s)</strong></td>
+                                <td>@waiveDays</td>
+                                @{
+                                    <td><strong>Payable Day(s)</strong></td>
+                                    <td>@terminalPayableDays</td>
+                                }
+                            </tr>
+                            <!--  <tr>
+                                                            <td><strong>Charge</strong></td>
+
+                                                            @{
+                            //var charges = getAmount.Amount * FinalDays;
+                                                                <td style="font-size:20px;"><strong><span class="label label-success">GHC charges</span></strong> </td>
+                                                            }
+
+                                                            <td><strong>Paid Days</strong></td>
+
+                                                            @{
+                            //  var charges = getAmount.Amount * FinalDays;
+                                                                <td style="font-size:20px;"><strong><span class="label label-info">paidDays</span></strong> </td>
+                                                            }
+                                                        </tr>-->
+                            <tr>
+                                <td><strong>Free Days</strong></td>
+                                <td>@freeDays</td>
+                                <td><strong>Paid Day(s)</strong></td>
+                                <td>@FinalDays</td>
+                            </tr>
+                            @{ if (TruckEntry.InterchangeNo != null)
+                                {
+                                    <tr>
+                                        <td><strong>Interchange</strong></td>
+                                        <td>@TruckEntry.InterchangeNo</td>
+
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+        </section> } }
+
+
+@{
+    if (getAssignCont > 0)
+    {
+        <section class="content">
+            <div class="row">
+                <div class="col-xs-12">
+
+                    <div class="box box-primary">
+                        <div class="box-header">
+                            <h3 class="box-title"><i class="fa fa-box"></i> Assigned Containers</h3>
+
+                        </div>
+                        <!-- /.box-header -->
+                        <div class="box-body">
+
+
+                            <!-- /.modal -->
+                            @{ if (TruckId > 0)
+                                {
+                                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                                        @*@{
+                                                if (TruckDetails != null)
+                                                {
+                                                    <h4 class="box-title"><i class=""></i> Truck No : <span class="label label-primary">@TruckDetails.TruckNo</span>  Days Stayed:<span class="label label-primary">@days</span> Waived days:<span class="label label-primary"> @waiveDays</span> Final Days : <span class="label label-success">@FinalDays</span> </h4>
+                                                }
+                                            }*@
+
+
+
+
+
+                                    </div>
+                                    <table class="table table-bordered table-striped">
+                                        <thead>
+                                            <tr style="font-size:12px;">
+                                                <th>No</th>
+                                                <th>Container No</th>
+                                                <th>Size</th>
+                                                <th>Loading Status</th>
+                                                <th>Date Loaded</th>
+                                                <th>WayBill No</th>
+                                                <th>WayBill Date</th>
+                                                <th>Date Added</th>
+                                                <th>Added By</th>
+                                                @*<th>Location</th>
+                                                    <th>#</th>*@
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{
+                                              
+                                                var counter1 = 1;
+                                                foreach (var u in getAssignContainers)
+                                                {
+                                                    try
+                                                    {
+                                                        if (u.SessionContainerID == 0)
+                                                    {
+                                                        var GetWaybill = (from ti in CDb.TmsInvoices
+                                                                          join tic in CDb.TmsInvoiceContainers on ti.InvoiceId equals tic.InvoiceId
+                                                                          join tsc in CDb.TmsSessionContainers on tic.SessionContainerId equals tsc.SessionContainerId
+                                                                          join tc in CDb.TmsContainers on tsc.ContainerId equals tc.ContainerId
+                                                                          join tbw in CDb.TmsBillingWaybills on tic.WaybillId equals tbw.WaybillId
+                                                                          where tc.ContainerId == u.ContainerID
+                                                                          select new
+                                                                          {
+                                                                              wayBillNo = tbw.WaybillNumber,
+                                                                              WayBillDate = tbw.WaybillDate,
+                                                                              AgentID = tbw.AgentOperativeIdNo,
+                                                                              AgentName = tbw.AgentOperativeName,
+                                                                          }).ToList();
+
+                                                        <tr style="font-size:12px;">
+                                                            <td>@counter1</td>
+                                                            <td>@u.containerNo.</td>
+                                                            <td>@u.ContainerSize.</td>
+                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                            <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                            @{
+                                                                if (GetWaybill == null)
+                                                                {
+                                                                    <td> </td>
+                                                                    <td> </td>
+                                                                }
+                                                                else
+                                                                {
+                                                                     if (GetWaybill == null)
+                                                                                {
+                                                                                    <td> </td>
+                                                                                    <td> </td>
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    var getWayB = "";
+                                                                                    var getWayBDate = "";
+                                                                                    var getBrake = "; ";
+                                                                                    foreach(var w in GetWaybill)
+                                                                                    {
+                                                                                        getWayB += w.wayBillNo + getBrake;
+                                                                                        getWayBDate += w.WayBillDate + getBrake;
+                                                                                    }
+
+                                                                                    if (@getWayB == "")
+                                                                                    {
+                                                                                        <td>   </td>
+                                                                                        <td>   </td>
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        <td> @getWayB  </td>
+                                                                                        <td> @getWayBDate</td>
+                                                                                    }
+                                                                                }
+                                                                }
+
+
+                                                            }
+                                                            <td>@u.DateCreated.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                            @if (u.CreatedBy == null)
+                                                            {
+                                                                <td>NA</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@u.CreatedBy.FirstName</td>
+                                                            }
+
+
+                                                        </tr>
+                                                    }
+                                                        else
+                                                    {
+                                                        var GetWaybill = (from ti in CDb.TmsInvoices
+                                                                          join tic in CDb.TmsInvoiceContainers on ti.InvoiceId equals tic.InvoiceId
+                                                                          join tsc in CDb.TmsSessionContainers on tic.SessionContainerId equals tsc.SessionContainerId
+                                                                          join tc in CDb.TmsContainers on tsc.ContainerId equals tc.ContainerId
+                                                                          join tbw in CDb.TmsBillingWaybills on tic.WaybillId equals tbw.WaybillId
+                                                                          where tsc.SessionContainerId == u.SessionContainerID
+                                                                          select new
+                                                                          {
+                                                                              wayBillNo = tbw.WaybillNumber,
+                                                                              WayBillDate = tbw.WaybillDate,
+                                                                              AgentID = tbw.AgentOperativeIdNo,
+                                                                              AgentName = tbw.AgentOperativeName,
+                                                                          }).FirstOrDefault();
+                                                        
+                                                        bool isWaybillUnavailable = GetWaybill == null || GetWaybill.wayBillNo == null || GetWaybill.WayBillDate == null;
+
+
+
+                                                        <tr style="font-size:12px;">
+                                                            <td>@counter1</td>
+                                                            <td>@u.containerNo.</td>
+                                                            <td>@u.ContainerSize.</td>
+                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                            <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                            @{
+                                                                if (GetWaybill == null)
+                                                                {
+                                                                    <td> </td>
+                                                                    <td> </td>
+                                                                }
+                                                                else
+                                                                {
+                                                                    if (isWaybillUnavailable)
+                                                                    {
+                                                                        <td>   </td>
+                                                                        <td>   </td>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <td> @GetWaybill.wayBillNo  </td>
+                                                                        <td> @GetWaybill.WayBillDate  </td>
+                                                                    }
+                                                                }
+
+
+                                                            }
+                                                            <td>@u.DateCreated.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                            @if (u.CreatedBy == null)
+                                                            {
+                                                                <td>NA</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@u.CreatedBy.FirstName</td>
+                                                            }
+
+                                                        </tr>
+                                                    }
+                                                        
+                                                    } 
+                                                    catch (Exception e)
+                                                    {
+                                                        <tr style="font-size:12px;">
+                                                            <td>@counter1</td>
+                                                            <td>@u.containerNo.</td>
+                                                            <td>@u.ContainerSize.</td>
+                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                            <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                            <td> </td>
+                                                            <td> </td>
+
+                                                            <td>@u.DateCreated.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                            @if (u.CreatedBy == null)
+                                                            {
+                                                                <td>NA</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@u.CreatedBy.FirstName</td>
+                                                            }
+
+                                                        </tr> 
+                                                        TempData["ErrorMessage"] = "Error Message: " + e.Message;
+                                                    } 
+                                                    counter1++;
+                                               
+                                                           
+
+                                                   
+
+                                                }
+                                            }
+                                        </tbody>
+
+
+                                    </table> } }
+                        </div>
+                        <!-- /.box-body -->
+                    </div>
+                    <!-- /.box -->
+                    <!-- /.box -->
+                </div>
+                <!-- /.col -->
+            </div>
+            <!-- /.row -->
+        </section>
+    }
+
+
+    if (TruckEntry != null)
+    {
+       // if (TruckEntry.Unit.UnitName != "Devanning")
+        if (!TruckEntry.Unit.UnitName.Contains("Devanning"))
+        {
+            var getExitInterchangeNo = Db.ExitTrucks.Where(i => i.InterchangeNo == TruckEntry.InterchangeNo).FirstOrDefault();
+
+            if (getExitInterchangeNo != null)
+            {
+                 var getAssignCon_InterchangeCount = Db.ContainerAssignments.Where(i => i.TruckEntryId ==getExitInterchangeNo.TruckEntryId).Include(i => i.TruckEntry).Count();
+                if (getAssignCon_InterchangeCount > 0)
+                {
+                    //if(TruckEntry.InterchangeNo == getExitInterchangeNo.InterchangeNo)
+                    if (getExitInterchangeNo != null)
+                    {
+
+                        <section class="content">
+                            <div class="row">
+                                <div class="col-xs-12">
+
+                                    <div class="box box-primary">
+                                        <div class="box-header">
+                                            <h3 class="box-title"><i class="fa fa-box"></i> Assigned Containers</h3>
+
+                                        </div>
+                                        <!-- /.box-header -->
+                                        <div class="box-body">
+
+
+                                            <!-- /.modal -->
+                                            @{ if (TruckId > 0)
+                                                {
+                                                    var getAssignCon_Interchange = Db.ContainerAssignments.Where(i => i.TruckEntryId == getExitInterchangeNo.TruckEntryId).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.ToList();
+
+
+                                                    <div class="row col-lg-12" style="margin-bottom:10px;">
+
+                                                    </div>
+                                                    <table class="table table-bordered table-striped">
+                                                        <thead>
+                                                            <tr style="font-size:12px;">
+                                                                <th>No</th>
+                                                                <th>Container No</th>
+                                                                <th>Size</th>
+                                                                <th>Loading Status</th>
+                                                                <th>Date Loadeed</th>
+                                                                <th>WayBill No</th>
+                                                                <th>WayBill Date</th>
+                                                                <th>Date Added</th>
+                                                                <th>Added By</th>
+                                                                @*<th>Location</th>
+                                                                    <th>#</th>*@
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @{ var counter1 = 1;
+                                                                foreach (var u in getAssignCon_Interchange)
+                                                                {
+                                                                    try
+                                                                    {
+
+                                                                   
+                                                                    if (u.SessionContainerID == 0)
+                                                                    {
+                                                                        var GetWaybill = (from tbw in CDb.TmsBillingWaybills
+                                                                                          join ti in CDb.TmsInvoices on tbw.InvoiceId equals ti.InvoiceId
+                                                                                          join tic in CDb.TmsInvoiceContainers on ti.InvoiceId equals tic.InvoiceId
+                                                                                          join tsc in CDb.TmsSessionContainers on tic.SessionContainerId equals tsc.SessionContainerId
+                                                                                          join tc in CDb.TmsContainers on tsc.ContainerId equals tc.ContainerId
+                                                                                          /* join tbw in CDb.TmsBillingWaybills on tic.WaybillId equals tbw.WaybillId*/
+                                                                                          where tc.ContainerId == u.ContainerID
+                                                                                          where tc.ContainerId == u.ContainerID
+                                                                                          select new
+                                                                                          {
+                                                                                              wayBillNo = tbw.WaybillNumber,
+                                                                                              WayBillDate = tbw.WaybillDate,
+                                                                                              AgentID = tbw.AgentOperativeIdNo,
+                                                                                              AgentName = tbw.AgentOperativeName,
+                                                                                          }).ToList();
+
+
+                                                                        <tr style="font-size:12px;">
+                                                                            <td>@counter1</td>
+                                                                            <td>@u.containerNo.</td>
+                                                                            <td>@u.ContainerSize.</td>
+                                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                                            <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                                            @{
+                                                                                if (GetWaybill == null)
+                                                                                {
+                                                                                    <td> </td>
+                                                                                    <td> </td>
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    var getWayB = "";
+                                                                                    var getWayBDate = "";
+                                                                                    var getBrake = "; ";
+                                                                                    foreach(var w in GetWaybill)
+                                                                                    {
+                                                                                        getWayB += w.wayBillNo + getBrake;
+                                                                                        getWayBDate += w.WayBillDate + getBrake;
+                                                                                    }
+
+                                                                                    if (@getWayB == "")
+                                                                                    {
+                                                                                        <td>  </td>
+                                                                                        <td>  </td>
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        <td> @getWayB  </td>
+                                                                                        <td> @getWayBDate</td>
+                                                                                    }
+                                                                                }
+
+
+                                                                            }
+                                                                            <td>@u.DateCreated.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                                            @if (u.CreatedBy == null)
+                                                                            {
+                                                                                <td>NA</td>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <td>@u.CreatedBy.FirstName</td>
+                                                                            }
+                                                                        </tr>
+                                                                                }
+                                                                    else
+                                                                    {
+                                                                                    var GetWaybill = (from tbw in CDb.TmsBillingWaybills
+                                                                                                      join ti in CDb.TmsInvoices on tbw.InvoiceId equals ti.InvoiceId
+                                                                                                      join tic in CDb.TmsInvoiceContainers on ti.InvoiceId equals tic.InvoiceId
+                                                                                                      join tsc in CDb.TmsSessionContainers on tic.SessionContainerId equals tsc.SessionContainerId
+                                                                                                      join tc in CDb.TmsContainers on tsc.ContainerId equals tc.ContainerId
+                                                                                                      /* join tbw in CDb.TmsBillingWaybills on tic.WaybillId equals tbw.WaybillId*/
+                                                                                                      where tsc.SessionContainerId == u.SessionContainerID
+                                                                                                      select new
+                                                                                                      {
+                                                                                                          wayBillNo = tbw.WaybillNumber,
+                                                                                                          WayBillDate = tbw.WaybillDate,
+                                                                                                          AgentID = tbw.AgentOperativeIdNo,
+                                                                                                          AgentName = tbw.AgentOperativeName,
+                                                                                                      }).FirstOrDefault();
+
+
+                                                                        <tr style="font-size:12px;">
+                                                                            <td>@counter1</td>
+                                                                            <td>@u.containerNo.</td>
+                                                                            <td>@u.ContainerSize.</td>
+                                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                                            <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                                            @{
+                                                                                if (GetWaybill == null)
+                                                                                {
+                                                                                    <td> </td>
+                                                                                    <td> </td>
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    if (@GetWaybill.wayBillNo == null || @GetWaybill.wayBillNo == "")
+                                                                                    {
+                                                                                        <td>   </td>
+                                                                                        <td>   </td>
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        <td> @GetWaybill.wayBillNo  </td>
+                                                                                        <td> @GetWaybill.WayBillDate  </td>
+                                                                                    }
+                                                                                }
+
+
+                                                                            }
+                                                                            <td>@u.DateCreated.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                                            @if (u.CreatedBy == null)
+                                                                            {
+                                                                                <td>NA</td>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <td>@u.CreatedBy.FirstName</td>
+                                                                            }
+
+                                                                        </tr>
+                                                                     }
+
+                                                                    }
+                                                                    catch (Exception e)
+                                                                    {
+                                                                        <tr style="font-size:12px;">
+                                                                            <td>@counter1</td>
+                                                                            <td>@u.containerNo.</td>
+                                                                            <td>@u.ContainerSize.</td>
+                                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                                            <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                                            <td> </td>
+                                                                            <td> </td>
+
+                                                                            <td>@u.DateCreated.ToString("dd MMM, yyyy hh:mm")</td>
+
+                                                                            @if (u.CreatedBy == null)
+                                                                            {
+                                                                                <td>NA</td>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <td>@u.CreatedBy.FirstName</td>
+                                                                            }
+
+                                                                        </tr> 
+                                                                        TempData["ErrorMessage"] = "Error Message: " + e.Message;
+                                                                    }
+                                                                    counter1++;
+                                                                }
+                                                            }
+                                                        </tbody>
+
+
+                                                    </table> } }
+                                        </div>
+                                        <!-- /.box-body -->
+                                    </div>
+                                    <!-- /.box -->
+                                    <!-- /.box -->
+                                </div>
+                                <!-- /.col -->
+                            </div>
+                            <!-- /.row -->
+                        </section>
+                    }
+                }
+            }
+           
+
+
+        }
+
+
+
+
+    }
+
+
+    if (TruckWaitingArea.Count > 0)
+    {
+        <section class="content">
+            <div class="row">
+                <div class="col-xs-12">
+
+                    <div class="box box-primary">
+                        <div class="box-header">
+                            <h3 class="box-title"><i class="fa fa-car"></i> Waiting Area</h3>
+
+                        </div>
+                        <!-- /.box-header -->
+                        <div class="box-body">
+
+
+                            <!-- /.modal -->
+                            @{ if (TruckId > 0)
+                                {
+                                    <div class="row col-lg-12" style="margin-bottom:10px;">
+
+                                    </div>
+                                    <table class="table table-bordered table-striped">
+                                        <thead>
+                                            <tr style="font-size:12px;">
+                                                <th>No</th>
+                                                <th>Entry Date</th>
+                                                <th>Exit Date</th>
+                                                <th>No Days </th>
+                                                <th>Payable Days</th>
+                                                <th>Days paid</th>
+                                                <th>Invoice No.</th>
+
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{ var counter1 = 1;
+                                                foreach (var u in TruckWaitingArea)
+                                                {
+
+                                                    <tr style="font-size:12px;">
+                                                        <td>@counter1</td>
+                                                        <td>@u.EntryDate.ToLongDateString()</td>
+                                                        @{
+                                                            if (u.ExitDate == null)
+                                                            {
+                                                                <td>N/A</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@Convert.ToDateTime(u.ExitDate).ToString("dd MMM, yyyy hh:mm")</td>
+                                                            }
+                                                        }
+
+                                                        <td>@u.DaysSpent</td>
+
+                                                        <td>@u.PayableDays</td>
+                                                        <td>@u.DaysPaid</td>
+                                                        <td>@u.InvoiceNo</td>
+
+                                                    </tr>
+                                                    counter1++;
+                                                } }
+                                        </tbody>
+
+
+                                    </table> } }
+                        </div>
+                        <!-- /.box-body -->
+                    </div>
+                    <!-- /.box -->
+                    <!-- /.box -->
+                </div>
+                <!-- /.col -->
+            </div>
+            <!-- /.row -->
+        </section> } }
+
+<script>function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+
+    function Confirm_Action(event) {
+        if (confirm('Do You Want to Perform This Task') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");</script>
+@section Scripts{
+    <script>$(function () {
+            //Initialize Select2 Elements
+            $('.select2').select2()
+        })</script>
+}

@@ -1,0 +1,460 @@
+
+@{
+    ViewBag.Title = "Print Interchange";
+    // Retrieve the image data from ViewData
+    string imageData = ViewData["ImageData"] as string;
+    string ImageQRCode = ViewData["ImageQRCode"] as string;
+    string AssignBy = "";
+    string ConditionedBy = "";
+
+    string interChangeNo = ViewData["interchnageNo"] as string;
+    string location = ViewBag.Terminal;
+    
+    var getInterchange = await Db.TmsInterchanges.Where(i => i.InterchangeNo == interChangeNo && i.IsDeleted == false)
+        .Include(i => i.TmsTruckEntry).Include(i => i.TmsTruckEntry.TmsTruckRegister)
+        .Include(i => i.TmsTruckEntry.TmsDriverRegistration).Include(i => i.TmsTruckEntry.Unit)
+        .Include(i => i.TmsTruckEntry.AddedBy).Include(i=>i.AddedBy).FirstOrDefaultAsync();
+
+    var getContainerInfo = await Db.TmsContainerAssignments
+        .Where(i => i.TmsTruckEntryId == getInterchange.TmsTruckEntryId)
+        .ToListAsync();
+    
+    var getContainerDistintName = await Db.TmsContainerAssignments
+        .Where(i => i.TmsTruckEntryId == getInterchange.TmsTruckEntryId).Select(i=>i.AddedBy).Distinct()
+        .ToListAsync();
+    //var getExitDetails = await Db.TmsExitTrucks.Where(i => i.InterchangeNo == getInterchange.InterchangeNo).FirstOrDefaultAsync();
+
+    var getContainerCondition = await Db.TmsContainerConditions.Where(i => i.TmsContainerAssignment.TmsTruckEntryId == getInterchange.TmsTruckEntryId)
+        .Include(i => i.TmsContainerAssignment).Include(i => i.AddedBy).ToListAsync();
+    var getContainerConditionName = await Db.TmsContainerConditions.Where(i => i.TmsContainerAssignment.TmsTruckEntryId == getInterchange.TmsTruckEntryId)
+        .Select(i => i.AddedBy).Distinct().ToListAsync();
+
+
+    
+}
+<STYLE TYPE="text/css" media="screen,print">
+        @@font-face {
+            font-family: CCode128;
+            src: url("~/font/ConnectCode128_S3_Trial.ttf") format('TrueType')		
+        }
+        #barcode {
+            font-weight: normal;
+            font-style: normal;
+            line-height: normal;
+            font-family: 'CCode128', sans-serif;
+            text-align: center;
+            font-size: 32px
+        }
+
+        #barcode_text {
+            font-weight: normal;
+            font-style: normal;
+            line-height: normal;
+            font-family: sans-serif;
+            text-align:center;
+            font-size: 24px
+        }
+       
+
+    </STYLE>
+
+<STYLE TYPE="text/css" media="print">
+ th, td {
+                font-size: 1px; /* Smaller font size for table contents */
+                padding: 2px; /* Reduce padding */
+            }
+ </STYLE>
+
+
+<section class="content-header">
+    <h1>
+        History
+        <small> </small>
+        <a title=" print" class="btn btn-primary btn-sm pull-right" onclick="printDiv('PrintHistory')">
+            <i class="fa fa-plus-circle"></i> Print
+        </a>
+      
+    </h1>
+    <div class="row col-lg-12" style="margin-bottom:10px;">
+
+    </div>
+
+
+</section>
+<div id="PrintHistory1">
+    <section class="content">
+        <div class="box box-primary">
+            <div class="box-header">
+                <h3 class="box-title"><i class="fa fa-car"></i> Truck Interchange</h3>
+                
+            </div>
+            <div id="PrintHistory">
+            <div id="printHeader">
+                <table>
+                    <colgroup>
+                    <col style="width: 15%">
+                    <col style="width: 70%">
+                    <col style="width: 20%">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <td rowspan="2">
+                            <img src="~/images/logo.jpg" alt="User Image"/>
+                        </td>
+                        <td>
+                            <h2 style="text-align: center"><strong>Ghana Ports and Harbours Authority</strong></h2>
+                        </td>
+                        <td class="tg-0lax" rowspan="2">
+                            <div class="">
+                                @if (!string.IsNullOrEmpty(imageData))
+                                {
+                                    <img src="data:image/jpeg;base64,@ImageQRCode" width="100px" alt="Barcode Image"/>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="tg-0lax">
+                            <h4 style="text-align: center; margin-top: -10px;"><strong>@location Interchange</strong></h4>
+
+                        </td>
+                    </tr>
+                    </thead>
+                </table>
+                <table style="width:100%; margin-top:-20px; border:none;">
+                    <tr>
+                        <td colspan="3" style="font:40px; text-align:center">
+                            <!-- Your image here -->
+                           <!-- <img src="~/dist/img/gpha.png" alt="User Image"/>
+                              <h2 style="text-align: center"><strong>Ghana Ports and Harbour Authority</strong></h2>
+                            <h2 style="text-align: center; margin-top: -40px;"><strong>Transit Terminal Interchange</strong></h2>-->
+                        </td>
+                      <!--   <td colspan="2">
+                            <div class="">
+                                @if (!string.IsNullOrEmpty(imageData))
+                                {
+                                    <img src="data:image/jpeg;base64,@ImageQRCode" width="100px" alt="Barcode Image"/>
+                                }
+                            </div>
+                        </td> -->
+                    </tr>
+                </table>
+               
+                <table style="border:none; width:100%">
+                    <tr>
+                        <td colspan="4">
+                            <!-- Nested table for the image -->
+
+                        </td>
+                    </tr>
+                    <!-- <tr style="border-bottom: 2px solid black;">
+                       <td colspan="3" style="text-align:center;">
+                            <h2><strong>Transit Terminal Interchange</strong></h2></td>
+                         <td colspan="2">
+                            <div class="pull-right">
+                                @if (!string.IsNullOrEmpty(imageData))
+                                {
+                                    <img src="data:image/jpeg;base64,@ImageQRCode" width="100px" alt="Barcode Image"/>
+                                }
+                            </div>
+                        </td> 
+                    </tr>-->
+                </table>
+            </div>
+                @{
+                    <div class="box-body" style="margin-top: 30px">
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                        <!-- Header Row for Truck Information -->
+                        <tr>
+                            <td colspan="4">
+                                <h4 style="border-bottom: 2px solid black; padding-bottom: 5px;"><strong>Truck Information</strong> </h4>
+
+                            </td>
+                        </tr>
+                        <!-- Row for Truck Number -->
+                        <tr style="margin-bottom: 10px">
+                            <td width="25%">
+                                <strong>Truck Number</strong><br>
+                                @getInterchange.TmsTruckEntry.TmsTruckRegister.TruckNo.ToUpper()
+                            </td>
+                            <!-- Row for Truck Back Number -->
+                            <td width="25%">
+                                <strong>Truck Back Number</strong><br>
+                                @getInterchange.TruckBackNo.ToUpper()
+                            </td>
+                            <!-- Row for Truck Driver -->
+                            <td width="25%">
+                                <strong>Truck Driver</strong><br>
+                                @(getInterchange.TmsTruckEntry?.TmsDriverRegistration?.FirstName ?? "N/A")
+                                @(getInterchange.TmsTruckEntry?.TmsDriverRegistration?.LastName ?? "N/A") -
+                                @(getInterchange.TmsTruckEntry?.TmsDriverRegistration?.LicenseNo ?? "N/A")
+                            </td>
+                            <td width="25%">
+                                <strong> Driver Phone No</strong><br>
+                                @getInterchange.DriverNo
+                            </td>
+                            
+                        </tr>
+                        <!-- Empty Row for Spacing -->
+                        <tr style="height: 5px;">
+                            <td colspan="4"></td>
+                        </tr>
+                        <tr style="margin-bottom: 10px">
+                            <td width="25%">
+                                <strong>Commenced Date</strong><br>
+                                @getInterchange.TmsTruckEntry.DateArrival.ToString("dd MMM, yyyy")
+                            </td>
+                            <!-- Row for Truck Back Number -->
+                            <td width="25%">
+                                <strong>Final Date</strong><br>
+                                @getInterchange.FinalDate.Value.ToString("dd MMM, yyyy")
+                            </td>
+                            <!-- Row for Truck Driver -->
+                            <td width="25%">
+                                <strong>From</strong><br>
+                                @getInterchange.TmsTruckEntry.Unit.UnitName
+                            </td>
+                            <td width="25%">
+                                <strong> To</strong><br>
+                                @getInterchange.Destination.ToString()
+                            </td>
+                        </tr>
+                        <!-- Empty Row for Spacing -->
+                        <tr style="height: 10px;">
+                            <td colspan="4"></td>
+                        </tr>
+                        <tr>
+                            <td width="25%">
+                                <strong> Destination</strong><br>
+                                @getInterchange.Destination
+                            </td>
+                            <td width="25%">
+                                <strong> Interchange No</strong><br>
+                                @getInterchange.InterchangeNo
+                            </td>
+                            <td width="25%">
+                        
+                            </td>
+                         
+                                <td width="25%">
+                                    <strong> Seal No</strong><br>
+                                    @getInterchange.SealNumber
+                                </td>
+                            
+                            
+                            
+                        </tr>
+                          <!-- Empty Row for Spacing -->
+                        <tr style="height: 10px;">
+                            <td colspan="4"></td>
+                        </tr>
+                        <tr>
+                           
+                                <td width="25%">
+                                    <strong>Shipping Line Reference No.</strong><br>
+                                    @getInterchange.ShippingLineReferenceNo
+                                </td>
+                            
+                        </tr>
+                    </table>
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-top: -10px">
+                        <!-- Header Row for Truck Information -->
+                        <tr>
+                            <td colspan="4" style="vertical-align: top;">
+                                <h4 style="border-bottom: 2px solid black; padding-bottom: 5px;"><strong>Agency Details</strong> </h4>
+                            </td>
+                        </tr>
+                        <!-- Row for Truck Number -->
+                        <tr>
+                            <td width="25%" style="vertical-align: top;">
+                                <strong>Agency Name</strong><br>
+                                @getInterchange.Agency
+                            </td>
+                            <!-- Row for Truck Back Number -->
+                            <td width="25%" style="vertical-align: top;">
+                                <strong>Agent Name</strong><br>
+                                @getInterchange.AgentName
+                            </td>
+                            <!-- Row for Truck Driver -->
+                            <td width="25%" style="vertical-align: top;">
+                                <strong>Agent ID</strong><br>
+                                @getInterchange.AgentId
+                            </td>
+                            <td width="25%" style="vertical-align: top;">
+                                <strong> Agent Phone Number</strong><br>
+                                @getInterchange.AgentPhoneNo
+                            </td>
+                                            
+                        </tr>
+                        <!-- Empty Row for Spacing -->
+                        <tr style="height: 10px;">
+                            <td colspan="4"></td>
+                        </tr>
+                    </table>
+<table width="100%" border="0" cellspacing="0" cellpadding="0">
+    <!-- Header Row for Truck Information -->
+    <tr>
+                                                         
+        <td colspan="4">
+            <h4 style="border-bottom: 2px solid black; padding-bottom: 5px;"><strong>Container Information</strong> </h4>
+        </td>
+    </tr><tr>
+        <td width="25%" style="vertical-align: top;">
+            <strong>BL Number</strong><br>
+            @getInterchange.BLNo
+        </td>
+        <!-- Row for Truck Back Number -->
+        <td width="25%" style="vertical-align: top;">
+            <strong>DO Number</strong><br>
+            @getInterchange.DONo
+        </td>
+    </tr><tr>
+        <!-- Row for Truck Driver -->
+        <td colspan="4" style="vertical-align: top;">
+            <strong>Goods Description</strong><br>
+            @getInterchange.GoodDescription
+        </td>
+
+    </tr>
+    <!-- Empty Row for Spacing -->
+    <tr style="height: 10px;">
+        <td colspan="4"></td>
+    </tr>
+    <tr>
+        <td colspan="4">
+            <table width="100%" border="1" cellspacing="0" cellpadding="0">
+                <thead>
+                <tr>
+                    <th>Container No</th>
+                    <th>Size</th>
+                    <th>Loading Type</th>
+                    <th>Date Loaded</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in getContainerInfo)
+                {
+                    <tr>
+                        <td>@c.containerNo</td>
+                        <td>@c.ContainerSize</td>
+                        <td>@c.ContainerLoadingSatus</td>
+                        <td>@c.DateAdded.ToString("dd MMM, yyyy")</td>
+                    </tr>
+                }
+                                    
+                </tbody>
+            </table>
+        </td>
+    </tr>
+</table>
+                  
+                          <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                        <!-- Header Row for Truck Information -->
+                        <tr>
+                                                                             
+                        <td colspan="4">
+                            <h4 style="border-bottom: 2px solid black; padding-bottom: 5px;"><strong>Container Condition</strong> </h4>
+                        </td>
+                        <!-- Empty Row for Spacing -->
+                        <tr style="height: 10px;">
+                            <td colspan="4"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="4">
+                                <table width="100%" border="1" cellspacing="0" cellpadding="0">
+                                    <thead>
+                                    <tr>
+                                        <th>Container No</th>
+                                        <th>Condition</th>
+                                        <th>Damage Part</th>
+                                        <th>Damage Description</th>
+                                        <th>Date Loaded</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var c in getContainerCondition)
+                                    {
+                                        var getCondition = await Db.conditionalTypes.Where(i => i.conditionTypeID == c.conditionTypeID)
+                                            .Select(i => i.conditionType).FirstOrDefaultAsync();
+
+                                        <tr>
+                                            <td>@c.TmsContainerAssignment.containerNo</td>
+                                            <td>@getCondition</td>
+                                            <td>@c.damagePart</td>
+                                            <td>@c.DamageDescription</td>
+                                            <td>@c.DateAdded.ToString("dd MMM, yyyy")</td>
+                                        </tr>
+                                    }
+                                                        
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                     
+                   
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                       
+                        <!-- Empty Row for Spacing -->
+                        <tr style="height: 10px;">
+                            <td colspan="4"></td>
+                        </tr>
+                        
+                           <tfoot>
+                           <tr>
+                               <td width="33.3%">
+                                   <strong>Interchange By</strong><br>
+                                   @((getInterchange.AddedBy!= null ? getInterchange.AddedBy.FirstName : "N/A")) @(getInterchange.AddedBy !=null ?getInterchange.AddedBy.LastName:"") 
+                                                                                                                 </td>
+                               <!-- Row for Truck Back Number -->
+                               <td width="33.3%">
+                                   @foreach (var name in getContainerDistintName)
+                                   {
+                                       AssignBy += (name?.FirstName ?? "N/A") + " " + (name?.LastName ?? "") + " ";
+                                   }
+                        
+                                   <strong>Container Assigned By</strong><br>
+                                   @AssignBy
+                               </td>
+                                                                                            
+                               <td width="33.3%">
+                                   <strong>Truck Entry By</strong><br></td>
+                               @((getInterchange.TmsTruckEntry?.AddedBy?.FirstName) ?? "N/A") @((getInterchange.TmsTruckEntry?.AddedBy?.LastName) ?? "")
+                           </tr>
+                           </tfoot>
+                       
+                    </table>
+                    </div>
+            }
+            </div>
+        </div>
+    </section>
+    @{
+
+
+
+    }
+
+
+
+</div>
+@section Scripts{
+    <script>
+        $(function () {
+            //Initialize Select2 Elements
+            $('.select2').select2()
+        })
+    </script>
+    <script>
+        function printDiv(PrintHistory) {
+            var printContents = document.getElementById(PrintHistory).innerHTML;
+            var originalContents = document.body.innerHTML;
+
+            document.body.innerHTML = printContents;
+
+            window.print();
+
+            document.body.innerHTML = originalContents;
+        }
+    </script>
+    }

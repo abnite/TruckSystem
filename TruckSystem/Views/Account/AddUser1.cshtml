@@ -1,0 +1,160 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Staff Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    var userName = User.Identity.Name;
+    //var UserDetails = Db.Staffs.Where(i => i.StaffNo == userName).FirstOrDefault();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false).Include(i => i.Unit).ToList();
+    var Units = Db.Units.Where(i => i.IsDeleted == false).ToList();
+    // var Staff = Db.Staffs.Where(i => i.IsDeleted == false).Include(i => i.Department).Include(i => i.Unit).ToList();
+    //var Users = Db.Staffs.Join(Db.Users, i => i.StaffNo, j => j.UserName,(i,j)=>i).Where(i=>i.UnitID==UserDetails.UnitID).ToList();
+    //  var Use = Db.Users.Where( i => i.UserName==(Db.Staffs.Where(j=>j.StaffNo)));
+    var Users = Db.Users.ToList();
+
+
+    if (User.IsInRole("Super Admin"))
+    {
+        //Staff = Db.Staffs.Where(i => i.IsDeleted == false).ToList();
+        // Users = Db.Staffs.Join(Db.Users, i => i.StaffNo, j => j.UserName, (i, j) => i).ToList();
+         Users = Db.Users.ToList();
+
+    }
+}
+<section class="content-header">
+    <h1>
+        Setup
+        <small>User Accounts Setup</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-users"></i> User Account</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse"  data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                        <a title=" Add New User" asp-action="AddNewUser" data-backdrop="static" data-keyboard="false" asp-controller="Account" class="btn btn-primary btn-sm pull-right" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable2" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Username</th>
+                                <th>User First Name</th>
+                                <th>User Last Name</th>
+                                <th>Location</th>
+
+                                <th>Role</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var counter=1;
+
+                                foreach (var u in Users)
+                                {
+                                    var getR = Db.Roles.FirstOrDefault();
+
+                                    // var myUsers = Db.Users.Where(i=>i.UserName==u.StaffNo).FirstOrDefault();
+                                    var getRole = Db.UserRoles.Where(i => i.UserId == u.Id).FirstOrDefault();
+                                    if (getRole != null)
+                                    {
+                                        
+                                        getR  = Db.Roles.Where(i => i.Id == getRole.RoleId).FirstOrDefault();
+
+                                    }
+                                      var getUnit = Db.Units.Where(i => i.UnitID == u.Location).FirstOrDefault();
+
+                            <tr style="font-size:12px;">
+                                <td>@counter</td>
+                                <td>@u.UserName</td>
+                                <td>@u.FirstName</td>
+                                <td>@u.LastName</td>
+                                @if (u.Location < 1)
+                                {
+                                <td>neutral</td>
+                                }
+                                else
+                                {
+                                    <td>@getUnit.UnitName</td>
+                                }
+
+                                <td>
+                                    @if (getRole != null)
+                                    {
+                                        @getR.Name
+                                    }
+                                  
+                                </td>
+
+                                <td>
+                                  
+                                            <div class="btn-group pull-right">
+
+                                                <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                                    Action
+                                                    <span class="caret"></span>
+                                                    <span class="sr-only">Toggle Dropdown</span>
+                                                </button>
+                                                <ul class="dropdown-menu sm" role="menu">
+                                                    <li><a asp-action="GetRoles" asp-route-Id="@u.Id" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">Add Role</a></li>
+                                                    <li><a asp-action="_DisableUser" asp-route-Id="@u.Id" onclick="Confirm_Delete(event)">Delete</a></li>
+                                                    <li><a asp-action="ChangePasswordAdmin" asp-route-Id="@u.Id" onclick="Confirm_Delete(event)">Reset Password</a></li>
+                                                    <li><a asp-action="ManagerUserClaims"  asp-route-Id="@u.Id" >Claims</a></li>
+                                                    <li><a asp-action="AddNewUser" asp-route-Id="@u.Id" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">Update user</a></li>
+
+                                                </ul>
+                                            </div>
+                                   
+                                </td>
+                            </tr>
+                                }
+                                counter++;
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+<script>
+    function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    function Confirm_Update(event) {
+        if (confirm('Do You Want to Update') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    $(".modalClass").html("");
+</script>

@@ -1,0 +1,91 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckRegister
+@{ 
+    var country = Db.Country.Where(i => i.IsDeleted == false).OrderBy(i => i.CountryName).ToList();
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Update Truck Registration</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="EditTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="TruckRegister" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <input asp-for="TruckID" type="hidden"/>
+                    <Label class="label label-primary" Text="">Enter Truck Number</Label>
+                    <input asp-for="TruckNo" type="text" class="form-control" placeholder="GT 6765 20"/>
+                    <span asp-validation-for="TruckNo" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Enter Truck Axle type</Label>
+                    <input asp-for="AxleType" type="text" class="form-control" placeholder="4" />
+                    <span asp-validation-for="AxleType" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Colour</Label>
+                    <input asp-for="colour" type="text" class="form-control" placeholder="green" />
+                    <span asp-validation-for="colour" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Country</Label>
+                    <select asp-for="CountryID" id="ddcountry" style="width:100%;" class="form-control select2">
+                        <option Value="">----Select Country ----</option>
+                        @{
+                            foreach (var a in country)
+
+                            {
+                                <option value="@a.CountryID">@a.CountryName</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="CountryID" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>
+
+

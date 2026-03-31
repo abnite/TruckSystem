@@ -1,0 +1,49 @@
+@model TmsTruckDailyAssignment
+
+@{
+    ViewBag.Title = "Reassign Truck";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-exchange"></i> Reassign Truck
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Reassign Truck @Model.TmsTruckRegister?.TruckNo</h3>
+                </div>
+                <form asp-action="Reassign" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="box-body">
+                        <div class="form-group">
+                            <label>Current Terminal</label>
+                            <input type="text" class="form-control" value="@Model.Unit?.UnitName" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="newTerminalId">New Terminal</label>
+                            <select class="form-control" id="newTerminalId" name="newTerminalId" required>
+                                <option value="">-- Select Terminal --</option>
+                                @foreach (var terminal in (IEnumerable<Unit>)ViewBag.Terminals)
+                                {
+                                    <option value="@terminal.UnitID">@terminal.UnitName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Reassign
+                        </button>
+                        <a asp-action="Index" class="btn btn-default">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,79 @@
+@model TerminalTransitConfig
+
+@{
+    ViewBag.Title = "Create Transit Configuration";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-plus"></i> @ViewBag.Title
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Transit Time Details</h3>
+                </div>
+                <form asp-action="TerminalTransitConfigCreate">
+                    <div class="box-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="form-group">
+                            <label asp-for="OriginTerminalId" class="control-label"></label>
+                            <select asp-for="OriginTerminalId" class="form-control">
+                                <option value="">-- Select Origin --</option>
+                                @foreach (var terminal in ViewBag.Terminals)
+                                {
+                                    <option value="@terminal.UnitID">@terminal.UnitName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="OriginTerminalId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="DestinationTerminalId" class="control-label"></label>
+                            <select asp-for="DestinationTerminalId" class="form-control">
+                                <option value="">-- Select Destination --</option>
+                                @foreach (var terminal in ViewBag.Terminals)
+                                {
+                                    <option value="@terminal.UnitID">@terminal.UnitName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="DestinationTerminalId" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label asp-for="ExpectedHours" class="control-label"></label>
+                            <input asp-for="ExpectedHours" class="form-control" />
+                            <span asp-validation-for="ExpectedHours" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label asp-for="BufferMinutes" class="control-label"></label>
+                            <input asp-for="BufferMinutes" class="form-control" />
+                            <span asp-validation-for="BufferMinutes" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input asp-for="IsActive" /> @Html.DisplayNameFor(model => model.IsActive)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Save
+                        </button>
+                        <a asp-action="TerminalTransitConfig" class="btn btn-default">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,117 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Trucks";
+    var userName = User.Identity.Name;
+    //   var staff = Db.Staffs.Where(i => i.StaffNo == userName).Include(i => i.Unit).FirstOrDefault();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var trucks = Db.Trucks.Where(i => i.IsDeleted == false && i.status==false).Include(i => i.CreatedBy).Include(i=>i.Unit).ToList();
+
+}
+<section class="content-header">
+    <h1>
+        Trucks 
+        <small>Information </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Trucks</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                        <a title=" Add New Truck" asp-action="AddTruck" asp-controller="Trucks" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Truck No</th>
+                                <th>Driver's Name</th>
+                                <th>Axle Type</th>
+                                <th>Arrival Date</th>
+                                <th>Departure Date</th>
+                                <th>Out terminal</th>
+                                <th>Location</th>
+                                <th>Days</th>
+                                <th>Date Created</th>
+                                <th>Created By</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var Unitcounter = 1;
+                                foreach (var u in trucks)
+                                {
+                            <tr style="font-size:12px;">
+                                <td>@Unitcounter</td>
+                                <td>@u.TruckNo.ToUpper()</td>
+                                <td>@u.DriverName.ToUpper()</td>
+                                <td>@u.AxleType.ToUpper()</td>
+                                <td>@u.DateArrival.ToString("dd MMM, yyyy hh:mm").ToUpper()</td>
+                                <td>@u.DateDeparture</td>
+                                <td>@u.status</td>
+                                <td>@u.Unit.UnitName.ToUpper()</td>
+                                @{
+                                   
+                                    DateTime StartDate = u.DateArrival;
+                                    DateTime EndDate = DateTime.UtcNow;
+
+                                    double days = (EndDate-StartDate).Days;
+
+                                <td style="color:red"><span class="label label-warning">@days</span></td>
+                                }
+
+                                <td>@u.DateCreated.ToString("dd MMM, yyyy").ToUpper()</td>
+                                <td>@u.CreatedBy.FirstName.ToUpper() @u.CreatedBy.LastName.ToUpper()</td>
+                                <td>
+                                    <div class="btn-group pull-right">
+
+                                        <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                            Action
+                                            <span class="caret"></span>
+                                            <span class="sr-only">Toggle Dropdown</span>
+                                        </button>
+                                        <ul class="dropdown-menu sm" role="menu">
+                                            <li><a asp-action="AddTruck" asp-route-Id="@u.TruckId" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                            <li><a asp-action="DeleteTruck" asp-route-Id="@u.TruckId" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                            <li><a asp-action="AssignContainer" asp-route-Id="@u.TruckId">Assign Containers</a></li>
+
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                                    Unitcounter++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>

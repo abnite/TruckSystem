@@ -1,0 +1,206 @@
+@model TruckSystem.ViewModels.TmsReportsViewModels.TmsTruckMovementReportViewModel
+
+@{
+    ViewBag.Title = "Truck Movement Duration Report";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck"></i> @ViewBag.Title
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Filter Criteria</h3>
+                </div>
+                
+                <form asp-action="TruckMovementReport" method="get" class="form-horizontal">
+                    <div class="box-body">
+                        <div class="row">
+                            <!-- Date Range -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="FromDate" class="control-label"></label>
+                                    <input asp-for="FromDate" type="date" class="form-control" />
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="ToDate" class="control-label"></label>
+                                    <input asp-for="ToDate" type="date" class="form-control" />
+                                </div>
+                            </div>
+                            
+                            <!-- Terminal Filter -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="TerminalId" class="control-label"></label>
+                                    <select asp-for="TerminalId" asp-items="@ViewBag.Terminals" class="form-control">
+                                        <option value="">All Terminals</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <!-- Truck Number -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="TruckNumber" class="control-label"></label>
+                                    <input asp-for="TruckNumber" class="form-control" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-search"></i> Generate Report
+                        </button>
+                        <a asp-action="TruckMovementReport" class="btn btn-default">Reset</a>
+                        <button type="button" class="btn btn-success pull-right" onclick="exportToExcel()">
+                            <i class="fa fa-file-excel-o"></i> Export to Excel
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Results Section -->
+            @if (Model.Results?.Any() == true)
+            {
+                <div class="box box-success">
+                    <div class="box-header with-border">
+                        <h3 class="box-title">Movement Timeline</h3>
+                    </div>
+                    
+                    <div class="box-body">
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                            <tr>
+                                <th>Truck No</th>
+                                <th>Interchange No</th>
+                                <th>Origin Term</th>
+                                <th>Origin Entry</th>
+                                <th>Origin Exit</th>
+                                <th>Time In Origin</th>
+                                <th>Dest Term</th>
+                                <th>Dest Entry</th>
+                                <th>Transit Time</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in Model.Results)
+                            {
+                                <tr>
+                                    <td>@item.TruckNumber</td>
+                                    <td>@item.InterchangeNo</td>
+                                    <td>@item.OriginTerminal</td>
+                                    <td>@item.OriginEntryTime.ToString("g")</td>
+                                    <td>@item.OriginExitTime.ToString("g")</td>
+                                    <td>@item.TimeInOriginTerminal</td>
+                                    <td>@(item.DestinationTerminal ?? "N/A")</td>
+                                    <td>@(item.DestinationEntryTime?.ToString("g") ?? "N/A")</td>
+                                    <td>@item.TimeToDestination</td>
+                                    <td>
+                                        
+                                        @if(string.IsNullOrEmpty(@item.InterchangeNo))
+                                        {
+                                        <span class="label label-success  " >
+                                            Completed
+                                        </span>
+                                        }else{
+                                            <span class="label @(item.Status == "Completed" ? "label-success" : "label-warning")">
+                                                @item.Status
+                                            </span>
+                                        }
+                                         
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="box-footer clearfix">
+                        <ul class="pagination pagination-sm no-margin pull-right">
+                            @if (Model.Results.HasPreviousPage)
+                            {
+                                <li>
+                                    <a asp-action="TruckMovementReport" 
+                                       asp-route-PageIndex="@(Model.Results.PageIndex - 1)"
+                                       asp-all-route-data="@Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString())">
+                                        &laquo;
+                                    </a>
+                                </li>
+                            }
+                            
+                            @for (int i = 1; i <= Model.Results.TotalPages; i++)
+                            {
+                                <li class="@(i == Model.Results.PageIndex ? "active" : "")">
+                                    <a asp-action="TruckMovementReport" 
+                                       asp-route-PageIndex="@i"
+                                       asp-all-route-data="@Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString())">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+                            
+                            @if (Model.Results.HasNextPage)
+                            {
+                                <li>
+                                    <a asp-action="TruckMovementReport" 
+                                       asp-route-PageIndex="@(Model.Results.PageIndex + 1)"
+                                       asp-all-route-data="@Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString())">
+                                        &raquo;
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                        
+                        <div class="pull-left" style="margin-top: 20px;">
+                            Showing @Model.Results.FirstItemOnPage to @Model.Results.LastItemOnPage of @Model.Results.TotalItems entries
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (Model.Results != null)
+            {
+                <div class="alert alert-info">
+                    <h4><i class="icon fa fa-info"></i> No results found!</h4>
+                    No truck movements match your search criteria.
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function exportToExcel() {
+            // Remove page index from query string for export
+            var params = new URLSearchParams(window.location.search);
+            params.delete("PageIndex");
+            
+            window.location.href = '@Url.Action("ExportTruckMovementsToExcel")?' + params.toString();
+        }
+    </script>
+}
+
+@functions {
+    public string GetStatusLabelClass(string status)
+    {
+        switch (status)
+        {
+            case "Completed": return "label-success";
+            case "In_Terminal": return "label-primary";
+            case "Processing": return "label-warning";
+            case "Cancelled": return "label-danger";
+            default: return "label-default";
+        }
+    }
+}

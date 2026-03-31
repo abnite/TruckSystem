@@ -1,0 +1,65 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model RoleViewModel
+@{
+   
+    var Roles = Db.Roles.Where(i => i.Name != "Super Admin").ToList();
+
+    if (User.IsInRole("Super Admin"))
+    {
+       
+        Roles = Db.Roles.ToList();
+    }
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Role</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddRole" role="form" method="post" enctype="multipart/form-data" asp-controller="Account" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Role</Label>
+                    <select asp-for="Roles" id="ddRoles" class="form-control">
+                        <option Value="">----Select Role----</option>
+                        @{
+                            foreach (var a in Roles)
+
+                            {
+                                <option value="@a.Name">@a.Name</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="Roles" class="label-danger"></span>
+                    <input type="hidden" asp-for="userName" value="@ViewBag.GetUser"/>
+                   
+                </div>
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+
+</script>

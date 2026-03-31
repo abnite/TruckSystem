@@ -1,0 +1,318 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckSystem.ApplicationClass.PaginatedList<TruckSystem.ViewModels.TmsReportsViewModels.TmsTransitTruckViewModel>
+
+@{
+    ViewBag.Title = "Trucks in Transit";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck-moving"></i> Expected Trucks 
+        <small>To Terminal @ViewBag.Terminal</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-warning">
+                <div class="box-header">
+                    <h3 class="box-title">Current Expected Trucks</h3>
+                    <div class="box-tools">
+                        <form asp-action="TmsExpectedTrucks" method="get" class="input-group input-group-sm" style="width: 250px;">
+                            <input type="text" name="searchString" class="form-control pull-right" placeholder="Search..." value="@ViewData["CurrentFilter"]">
+                            <div class="input-group-btn">
+                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
+                                <a asp-action="TmsExpectedTrucks" class="btn btn-default"><i class="fa fa-refresh"></i></a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="box-body">
+                    @if (!Model.Any())
+                    {
+                        <div class="alert alert-info">
+                            <h4><i class="icon fa fa-info"></i> No Expected Truck!</h4>
+                            All trucks have reached have entered the Terminal.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-n d-none d-md-block">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover table-responsive">
+                                    <thead>
+                                    <tr>
+                                        <th>Truck No</th>
+                                        <th>Driver</th>
+                                        <th>Interchange No</th>
+                                        <th>Departure Time</th>
+                                        <th>From Terminal</th>
+                                        <th>To Terminal</th>
+                                        <th>Transit Time (Hours)</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var item in Model)
+                                    {
+                                        <tr>
+                                            <td>@item.TruckNo</td>
+                                            <td>@item.DriverName</td>
+                                            <td>@item.InterchangeNo</td>
+                                            <td>@item.DepartureTime.ToString("dd MMM yyyy HH:mm")</td>
+                                            <td>@item.DepartureTerminal</td>
+                                            <td>@item.DestinationTerminal</td>
+                                            <td>@($"{(int)item.TransitTime.TotalHours}:{item.TransitTime.Minutes:D2}")</td>
+                                            <td>
+                                                <span class="label label-warning">In Transit</span>
+                                            <br>
+                                                <a asp-action="ViewTruckDetails" asp-controller="TmsTruck" asp-route-interchangeNo="@item.InterchangeNo" class="btn btn-xs btn-info">View Truck Details</a>
+
+                                            </td>
+                                            <td>
+                                                <!-- <button class="btn btn-primary accept-truck-btn"
+                                                             data-truck-id="@item.ExitRecord.TmsTruckEntry.TmsTruckRegister.Id"
+                                                             data-interchange-no="@item.InterchangeNo">
+                                                    <i class="fa fa-plus"></i> Accept Truck
+                                                </button>-->
+                                                <button class="btn btn-primary accept-truck-btn"
+                                                        data-truck-id="@item.ExitRecord.TmsTruckEntry.TmsTruckRegister.Id"
+                                                        data-interchange-no="@item.InterchangeNo"
+                                                        data-driver-id="@item.ExitRecord.TmsTruckEntry.TmsDriverRegistration.Id">
+                                                    <i class="fa fa-plus"></i> Accept Truck
+                                                </button>
+                                                
+                                            </td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        
+                    }
+                </div>
+                <!-- Accept Truck Modal -->
+                <div class="modal fade" id="acceptTruckModal" tabindex="-1" role="dialog" aria-labelledby="acceptTruckModalLabel">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                                <h4 class="modal-title" id="acceptTruckModalLabel">
+                                    <i class="fa fa-truck"></i> Accept Truck
+                                </h4>
+                            </div>
+                            <form asp-action="AddExpectedTruck" asp-controller="TmsTruck" method="post" id="acceptTruckForm">
+                                <div class="modal-body">
+                                    <div class="alert alert-danger hidden" id="modalError"></div>
+                                    <div class="alert alert-success hidden" id="modalSuccess"></div>
+                                    
+                                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                    <input type="hidden" name="TmsTruckRegisterId" id="modalTruckId"/>
+                                    <input type="hidden" name="InterchangeNo" id="modalInterchangeNo"/>
+
+                                    <!-- Driver Selection -->
+                                    <div class="form-group">
+                                        <label class="control-label">Driver</label>
+                                        <select name="TmsDriverRegistrationId" required="required" class="form-control select2">
+                                            <option value="">-- Select Driver  --</option>
+                                            @foreach (var driver in ViewBag.Drivers as List<TruckSystem.Models.TmsDriverRegistration> ?? new List<TruckSystem.Models.TmsDriverRegistration>())
+                                            {
+                                                <option value="@driver.Id">@driver.FirstName @driver.LastName (@driver.LicenseNo)</option>
+                                            }
+                                        </select>
+                                    </div>
+
+                                    <!-- Arrival Date/Time -->
+                                    <div class="form-group">
+                                        <label class="control-label">Gate In Date</label>
+                                        <input type="datetime-local" name="DateArrival" class="form-control"
+                                               value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"/>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa fa-save"></i> Accept Truck
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="box-footer clearfix">
+                    <div class="pagination-container text-right">
+                        <ul class="pagination pagination-sm no-margin">
+                            <li class="@(Model.HasPreviousPage ? "" : "disabled")">
+                                <a asp-action="TmsExpectedTrucks" asp-route-pageNumber="@(Model.PageIndex - 1)">&laquo;</a>
+                            </li>
+
+                            @{
+                                int totalPages = Model.TotalPages;
+                                int currentPage = Model.PageIndex;
+                                int visibleRange = 3; // how many pages to show before/after current
+                                int startPage = Math.Max(1, currentPage - visibleRange);
+                                int endPage = Math.Min(totalPages, currentPage + visibleRange);
+
+                                bool showFirst = startPage > 1;
+                                bool showLast = endPage < totalPages;
+                            }
+
+                            @if (showFirst)
+                            {
+                                <li><a asp-action="TmsExpectedTrucks" asp-route-pageNumber="1">1</a></li>
+                                @if (startPage > 2)
+                                {
+                                    <li class="disabled"><span>...</span></li>
+                                }
+                            }
+
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="@(i == currentPage ? "active" : "")">
+                                    <a asp-action="TmsExpectedTrucks" asp-route-pageNumber="@i">@i</a>
+                                </li>
+                            }
+
+                            @if (showLast)
+                            {
+                                @if (endPage < totalPages - 1)
+                                {
+                                    <li class="disabled"><span>...</span></li>
+                                }
+                                <li><a asp-action="TmsExpectedTrucks" asp-route-pageNumber="@totalPages">@totalPages</a></li>
+                            }
+
+                            <li class="@(Model.HasNextPage ? "" : "disabled")">
+                                <a asp-action="TmsExpectedTrucks" asp-route-pageNumber="@(Model.PageIndex + 1)">&raquo;</a>
+                            </li>
+
+                        </ul>
+                    </div>
+                    <div class="pull-left mt-2">
+                        Showing @Model.FirstItemOnPage to @Model.LastItemOnPage of @Model.TotalItems entries
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Initialize Select2 in modal
+            $('.select2').select2({
+                width: '100%',
+                placeholder: 'Select a driver',
+                allowClear: true
+            });
+
+            // Handle accept truck button click
+            $('.accept-truck-btn').click(function() {
+                var truckId = $(this).data('truck-id');
+                var interchangeNo = $(this).data('interchange-no');
+                var driverId = $(this).data('driver-id');
+                
+                // Reset form and messages
+                $('#modalTruckId').val(truckId);
+                $('#modalInterchangeNo').val(interchangeNo);
+                $('#acceptTruckForm')[0].reset();
+                $('.alert').addClass('hidden').text('');
+                $('.text-danger').text('');
+
+                if (driverId) {
+                    $('select[name="TmsDriverRegistrationId"]').val(driverId).trigger('change');
+                }
+                
+                $('#acceptTruckModal').modal('show');
+            });
+
+            // Handle form submission
+            $('#acceptTruckForm').on('submit', function(e) {
+                e.preventDefault();
+                
+                var form = $(this);
+                var submitBtn = form.find('button[type="submit"]');
+                var modalError = $('#modalError');
+                var modalSuccess = $('#modalSuccess');
+                
+                // Reset UI state
+                submitBtn.prop('disabled', true);
+                modalError.addClass('hidden').text('');
+                modalSuccess.addClass('hidden').text('');
+                $('.text-danger').text('');
+                
+                $.ajax({
+                    url: form.attr('action'),
+                    type: form.attr('method'),
+                    data: form.serialize(),
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            // Show success message
+                            modalSuccess.removeClass('hidden').text(response.message);
+                            
+                            // Auto-close modal and reload after 2 seconds
+                            setTimeout(function() {
+                                $('#acceptTruckModal').modal('hide');
+                                if (response.redirect) {
+                                    window.location.href = response.redirect;
+                                } else {
+                                    window.location.reload();
+                                }
+                            }, 2000);
+                        } else {
+                            // Show error message
+                            if (response.message) {
+                                modalError.removeClass('hidden').text(response.message);
+                            }
+                            
+                            // Handle validation errors
+                            if (response.errors) {
+                                $.each(response.errors, function(key, value) {
+                                    var errorElement = $('[name="' + key + '"]').closest('.form-group');
+                                    errorElement.append('<span class="text-danger">' + value + '</span>');
+                                });
+                            }
+                            
+                            submitBtn.prop('disabled', false);
+                        }
+                    },
+                    error: function(xhr) {
+                        var errorMessage = 'An error occurred while processing your request';
+                        
+                        try {
+                            var jsonResponse = JSON.parse(xhr.responseText);
+                            errorMessage = jsonResponse.message || errorMessage;
+                            
+                            if (jsonResponse.errors) {
+                                $.each(jsonResponse.errors, function(key, value) {
+                                    var errorElement = $('[name="' + key + '"]').closest('.form-group');
+                                    errorElement.append('<span class="text-danger">' + value + '</span>');
+                                });
+                            }
+                        } catch (e) {
+                            console.error('Error parsing response:', e);
+                        }
+                        
+                        modalError.removeClass('hidden').text(errorMessage);
+                        submitBtn.prop('disabled', false);
+                    }
+                });
+            });
+
+            // Clear validation errors when modal is closed
+            $('#acceptTruckModal').on('hidden.bs.modal', function() {
+                $('.text-danger').text('');
+                $('.alert').addClass('hidden').text('');
+            });
+        });
+    </script>
+}

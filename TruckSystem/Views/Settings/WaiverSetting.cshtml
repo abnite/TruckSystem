@@ -1,0 +1,138 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Waiver Settings";
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    
+
+    var GetWaierSeting = Db.waiveDays.Where(i => i.IsDeleted == false).OrderByDescending(i=>i.status).ToList();
+
+}
+
+<section class="content-header">
+    <h1>
+       Waiver days Setting
+        <small></small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="row col-lg-12" style="margin-bottom:10px;">
+            <a title=" Add New Truck" asp-action="AddWaiverSettingDays" asp-controller="Settings" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                <i class="fa fa-plus-circle"></i> Add
+            </a>
+        </div>
+        <div class="col-xs-12">
+
+            <!-- Custom Tabs -->
+            <div class="nav-tabs-custom" id="Tabs" role="tabpanel">
+
+                <div class="tab-content">
+                    <div class="tab-pane active" id="RestockAset">
+                        <!-- /.box-header -->
+                        <div class="box-body table-responsive">
+
+                            <!-- /.modal -->
+                            <table id="myDataTable5" class="table table-bordered table-striped">
+                                <thead>
+                                    <tr style="font-size:12px;">
+                                        <th>No</th>
+                                        <th>No. Days</th>
+                                        <th>Status</th>
+                                        <th>Date Created</th>
+
+                                        <th>Created By</th>
+
+                                        @*<th>#</th>*@
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        var counter = 1;
+                                        foreach (var a in GetWaierSeting)
+                                        {
+
+                                    <tr style="font-size:12px;">
+                                        <td>@counter</td>
+                                        <td>@a.days</td>
+                                        @{
+                                            if (a.status == true)
+                                            {
+                                                <td class="" style="color:green; font-size:14px;text-align:center;"><span class="label label-success">Active</span></td>
+                                            }
+                                            else
+                                            {
+                                                <td class="" style="color:red; font-size:14px;text-align:center;"><span class="label label-danger">Not Active</span></td>
+                                            }
+                                        }
+
+
+                                        <td>@a.DateCreated.ToString("ddd MM, yyyy")</td>
+
+                                        <td>@a.CreatedBy.FirstName</td>
+
+
+                                        @*<td>
+            <div class="btn-group pull-right">
+
+                <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                    Action
+                    <span class="caret"></span>
+                    <span class="sr-only">Toggle Dropdown</span>
+                </button>
+                <ul class="dropdown-menu sm" role="menu">
+                    <li><a asp-action="AddReminder" asp-route-Id="@a" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">Set Reminder</a></li>
+
+                </ul>
+            </div>
+        </td>*@
+                                    </tr>
+                                            counter++;
+
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- /.box-body -->
+                    </div>
+                    <!-- /.tab-pane -->
+                </div>
+                <!-- /.tab-content -->
+            </div>
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+<input type="hidden" id="TabName" value="@ViewBag.TagName" />
+
+@section Scripts{
+    <script>
+        function Confirm_Delete(event) {
+            if (confirm('Do You Want to Delete') == false) {
+                event.stopPropagation();
+                event.preventDefault();
+
+            }
+        }
+
+        function Confirm_Action(event) {
+            if (confirm('Do You Want to Perform This Task') == false) {
+                event.stopPropagation();
+                event.preventDefault();
+
+            }
+        }
+        //$(".modalClass").html("");
+    </script>
+    <script>
+    $(function () {
+        var t = document.getElementById('TabName').value
+
+        if (t.length) {
+            $('#myTabs a[href="#' + t + '"]').tab('show');
+        }
+    });
+    </script>
+}

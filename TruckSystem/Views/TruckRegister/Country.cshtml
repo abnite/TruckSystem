@@ -1,0 +1,122 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Country";
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+
+
+    var Country = Db.Country.Where(i => i.IsDeleted == false).OrderBy(i => i.CountryName).ToList();
+
+}
+
+<section class="content-header">
+    <h1>
+        Countries   
+        <small></small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="row col-lg-12" style="margin-bottom:10px;">
+            <a title=" Add New Country" asp-action="AddCountry" asp-controller="TruckRegister" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                <i class="fa fa-plus-circle"></i> Add
+            </a>
+        </div>
+        <div class="col-xs-12">
+
+            <!-- Custom Tabs -->
+            <div class="nav-tabs-custom" id="Tabs" role="tabpanel">
+
+                
+                   
+                        <!-- /.box-header -->
+                        <div class="box-body table-responsive">
+
+                            <!-- /.modal -->
+                            <table id="myDataTable5" class="table table-bordered table-striped">
+                                <thead>
+                                    <tr style="font-size:12px;">
+                                        <th>No</th>
+                                        <th>Country</th>
+                                        <th>Date Created</th>
+                                        
+                                        <th>#</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        var counter = 1;
+                                        foreach (var a in Country)
+                                        {
+
+                                            <tr style="font-size:12px;">
+                                                <td>@counter</td>
+                                                <td>@a.CountryName.ToUpper()</td>
+                                                <td>@a.DateCreated.ToString("ddd MM, yyyy")</td>
+
+                                               
+
+
+                                                <td>
+                                                        <div class="btn-group pull-right">
+
+                                                            <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                                                Action
+                                                                <span class="caret"></span>
+                                                                <span class="sr-only">Toggle Dropdown</span>
+                                                            </button>
+                                                            <ul class="dropdown-menu sm" role="menu">
+                                                                <li><a asp-action="AddCountry" asp-route-Id="@a.CountryID" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                                                <li><a asp-action="DeleteCountry" asp-route-Id="@a.CountryID" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+
+                                                            </ul>
+                                                        </div>
+                                                    </td>
+                                            </tr>
+                                            counter++;
+
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- /.box-body -->
+                   
+                
+            </div>
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+
+@section Scripts{
+    <script>
+        function Confirm_Delete(event) {
+            if (confirm('Do You Want to Delete') == false) {
+                event.stopPropagation();
+                event.preventDefault();
+
+            }
+        }
+
+        function Confirm_Action(event) {
+            if (confirm('Do You Want to Perform This Task') == false) {
+                event.stopPropagation();
+                event.preventDefault();
+
+            }
+        }
+        //$(".modalClass").html("");
+    </script>
+    <script>
+    $(function () {
+        var t = document.getElementById('TabName').value
+
+        if (t.length) {
+            $('#myTabs a[href="#' + t + '"]').tab('show');
+        }
+    });
+    </script>
+}

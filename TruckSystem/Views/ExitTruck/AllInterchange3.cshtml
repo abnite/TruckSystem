@@ -1,0 +1,113 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+
+@{
+    ViewBag.Title = "All InterChange";
+    Layout = "_Layout";
+}
+@{
+    var getInterchange = await Db.Interchanges.Where(i=>i.IsDeleted==false)
+        .Include(i=>i.TruckEntry).Include(i=>i.TruckEntry.Unit)
+        .Include(i=>i.TruckEntry.TruckRegister).Include(i=>i.TruckEntry.Driver)
+        .Include(i=>i.AddedBy).ToListAsync();
+}
+
+<section class="content-header">
+    <h1>
+        Trucks 
+        <small>Interchange </small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> All Trucks Interchange</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Truck No</th>
+                                <th>Driver's Name</th>
+                                <th>Interchange No</th>
+                                <th>Issued Location</th>
+                                <th>Truck Entry Date</th>
+                                <th>Exit Status</th>
+                                <th>Date Created</th>
+                                <th>Created By</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var Unitcounter = 1;
+                                foreach (var u in getInterchange)
+                                {
+                                    string ExitStaus = "Pending";
+                                    var checkExit = await Db.ExitTrucks.Where(i => i.InterchangeNo == u.InterchangeNo && i.DateExit != DateTime.MinValue)
+                                        .FirstOrDefaultAsync();
+                                    if (checkExit != null)
+                                    {
+                                        ExitStaus = "Exit";
+                                    }
+                                    <tr style="font-size:12px;">
+                                        <td>@Unitcounter</td>
+                                        <td>@u.TruckEntry.TruckRegister.TruckNo.ToUpper()</td>
+                                        <td>@u.TruckEntry.Driver.FirstName.ToUpper() @u.TruckEntry.Driver.LastName.ToUpper()</td>
+                                        <td>@u.InterchangeNo</td>
+                                        <td>@u.TruckEntry.Unit.UnitName.ToUpper()</td>
+                                        <td>@u.TruckEntry.DateArrival.ToString("dd MMM, yyyy hh:mm").ToUpper()</td>
+                                     
+                                        <td>@ExitStaus</td>
+                                        <td>@u.DateAdded.Value.ToString("dd MMM, yyyy").ToUpper()</td>
+                                        <td>@u.AddedBy.FirstName.ToUpper() @u.AddedBy.LastName.ToUpper()</td>
+                                        <td>
+                                            <div class="btn-group pull-right">
+
+                                                <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                                    Action
+                                                    <span class="caret"></span>
+                                                    <span class="sr-only">Toggle Dropdown</span>
+                                                </button>
+                                                <ul class="dropdown-menu sm" role="menu">
+                                                    <li><a asp-action="PrintInterchange" asp-route-Id="@u.InterchangeNo">View</a></li>
+                                                    @{
+                                                        if (checkExit == null)
+                                                        {
+                                                            <li><a asp-action="DeleteInterchange" asp-route-Id="@u.InterchangeId"  data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                                        }
+                                                    }
+                                                    </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    Unitcounter++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>

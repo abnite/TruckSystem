@@ -1,0 +1,236 @@
+@model TruckSystem.Models.TmsActivity
+@{
+    var entry = ViewBag.Entry as TmsTruckEntry;
+    ViewBag.Title = "Add Activity";
+    Layout = "_Layout";
+    bool isAdmin = ViewBag.IsAdmin ?? false;
+    var currentLocationId =  ViewBag.UserTerminal;
+}
+
+<section class="content-header">
+    <div class="row">
+        <div class="col-md-12">
+            <h1>
+                <i class="fa fa-plus-circle"></i> Add Activity
+                <small>For Truck @entry?.TmsTruckRegister?.TruckNo</small>
+            </h1>
+            <ol class="breadcrumb">
+                <li><a href="#"><i class="fa fa-dashboard"></i> Home</a></li>
+                <li><a asp-action="Index">Truck Entries</a></li>
+                <li><a asp-action="Details" asp-route-id="@entry?.Id">Entry Details</a></li>
+                <li class="active">Add Activity</li>
+            </ol>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-8 col-md-offset-2">
+            <div class="box box-solid box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">
+                        <i class="fa fa-tasks"></i> Record New Activity
+                    </h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                <form asp-action="AddActivity" method="post" id="activityForm">
+                    <div class="box-body">
+                        <input type="hidden" asp-for="TmsTruckEntryId" />
+                        
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        
+                        <!-- Activity Type -->
+                        <div class="form-group">
+                            <label asp-for="ActivityType" class="control-label">Activity Type</label>
+                            <div class="input-group">
+                                <span class="input-group-addon"><i class="fa fa-list-alt"></i></span>
+                                <select asp-for="ActivityType" class="form-control select2" 
+                                        id="activityTypeSelect" required>
+                                    <option value="">-- Select Activity Type --</option>
+                                    @foreach (ActivityType type in ViewBag.AvailableActivityTypes as List<ActivityType>)
+                                    {
+                                        <option value="@type"
+                                                data-requires-container="@(type == ActivityType.ContainerLoading || type == ActivityType.ContainerScan ? "true" : "false")">
+                                            @type.ToString()
+                                        </option>
+                                    }
+                                   <!-- @foreach (ActivityType type in Enum.GetValues(typeof(ActivityType)))
+                                    {
+                                        <option value="@type" 
+                                                data-requires-container="@(type == ActivityType.ContainerLoading || type == ActivityType.ContainerScan ? "true" : "false")">
+                                            @type.ToString()
+                                        </option>
+                                    }-->
+                                </select>
+                            </div>
+                            <span asp-validation-for="ActivityType" class="text-danger"></span>
+                        </div>
+                        
+                        <!-- Dynamic Fields Container -->
+                        <div id="dynamicFields">
+                            <!-- Container Number (shown conditionally) -->
+                            <div class="form-group" id="containerNumberGroup" style="display:none;">
+                                <label asp-for="ContainerNumber" class="control-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-addon"><i class="fa fa-barcode"></i></span>
+                                    <input asp-for="ContainerNumber" class="form-control" 
+                                           placeholder="Scan or enter container number" />
+                                </div>
+                                <span asp-validation-for="ContainerNumber" class="text-danger"></span>
+                            </div>
+                            
+                            <!-- Location Selection -->
+                            <div class="form-group">
+                                <label asp-for="UnitId" class="control-label">Location</label>
+                                <div class="input-group">
+                                    <span class="input-group-addon"><i class="fa fa-map-marker"></i></span>
+                                    @if (isAdmin)
+                                    {
+                                        <select asp-for="UnitId" class="form-control select2" required>
+                                            <option value="">-- Select Location --</option>
+                                            @foreach (var terminal in ViewBag.Locations as List<TruckSystem.Models.Unit>)
+                                            {
+                                                <option value="@terminal.UnitID" 
+                                                        selected="@(terminal.UnitID == currentLocationId)">
+                                                    @terminal.UnitName
+                                                </option>
+                                            }
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <select asp-for="UnitId" class="form-control" disabled
+                                                title="Your current assigned location">
+                                            @foreach (var terminal in ViewBag.Locations as List<TruckSystem.Models.Unit>)
+                                            {
+                                                if (terminal.UnitID == currentLocationId)
+                                                {
+                                                    <option value="@terminal.UnitID" selected>
+                                                        @terminal.UnitName (Your Location)
+                                                    </option>
+                                                }
+                                            }
+                                        </select>
+                                        <input type="hidden" asp-for="UnitId" value="@currentLocationId" />
+                                    }
+                                </div>
+                                <span asp-validation-for="UnitId" class="text-danger"></span>
+                            </div>
+                            
+                            <!-- Activity Date/Time -->
+                            <div class="form-group">
+                                <label asp-for="ActivityDateTime" class="control-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                                    <input type="datetime-local" asp-for="ActivityDateTime" 
+                                           class="form-control" 
+                                           value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                                </div>
+                                <span asp-validation-for="ActivityDateTime" class="text-danger"></span>
+                            </div>
+                            
+                            <!-- Notes with character counter -->
+                            <div class="form-group">
+                                <label asp-for="Notes" class="control-label">
+                                    Notes <small id="notesCounter" class="text-muted pull-right">0/500</small>
+                                </label>
+                                <textarea asp-for="Notes" class="form-control" rows="3" 
+                                          maxlength="500" id="notesTextarea"></textarea>
+                                <span asp-validation-for="Notes" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer text-center">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitButton">
+                            <i class="fa fa-save"></i> Save Activity
+                        </button>
+                        <a asp-action="Details" asp-route-id="@Model.TmsTruckEntryId" 
+                           class="btn btn-default btn-lg">
+                            <i class="fa fa-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function() {
+            // Initialize Select2
+            $('.select2').select2({
+                width: '100%'
+            });
+
+            // Activity type change handler
+            $('#activityTypeSelect').change(function() {
+                const selectedOption = $(this).find('option:selected');
+                const requiresContainer = selectedOption.data('requires-container') === 'true';
+                
+                // Toggle container field
+                $('#containerNumberGroup').toggle(requiresContainer);
+                $('#ContainerNumber').prop('required', requiresContainer);
+                
+                // Update form validation
+                $('#activityForm').validate().form();
+            });
+
+            // Notes character counter
+            $('#notesTextarea').on('input', function() {
+                const length = $(this).val().length;
+                $('#notesCounter').text(length + '/500');
+            }).trigger('input');
+
+            // Form submission handling
+            $('#activityForm').on('submit', function() {
+                $('#submitButton')
+                    .prop('disabled', true)
+                    .html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+            });
+
+            // Initialize scanner listener (pseudo-code)
+            $(document).on('keypress', '#ContainerNumber', function(e) {
+                if (e.which === 13) { // Enter key
+                    validateContainerNumber($(this).val());
+                }
+            });
+        });
+
+        // Example container validation function
+        function validateContainerNumber(number) {
+            // Implement actual validation logic
+            console.log('Validating container:', number);
+        }
+    </script>
+}
+
+<style>
+    .select2-container--bootstrap .select2-selection {
+        height: 38px;
+        padding: 6px 12px;
+        font-size: 14px;
+    }
+    .box-solid.box-primary {
+        border: 1px solid #3c8dbc;
+    }
+    .box-solid.box-primary > .box-header {
+        color: #fff;
+        background: #3c8dbc;
+        background-color: #3c8dbc;
+    }
+    #dynamicFields .form-group {
+        margin-bottom: 20px;
+    }
+    #submitButton {
+        min-width: 180px;
+        margin-right: 15px;
+    }
+</style>

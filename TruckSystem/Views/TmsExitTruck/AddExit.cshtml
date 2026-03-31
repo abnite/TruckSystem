@@ -1,0 +1,100 @@
+@model TmsExitTruckViewModel
+
+@{
+    ViewBag.Title = "Truck Exit";
+    var truckNo = ViewBag.TruckNo as string;
+    var exitStatus = ViewBag.ExitStatus as string;
+    var currentTerminal = ViewBag.CurrentLocation as string;
+}
+
+<section class="content-header">
+    <h1>
+        Exit Truck
+        <small>Truck No: @truckNo</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-success">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Exit Details</h3>
+                </div>
+
+                <form asp-action="SubmitExitTruck" method="post" class="form-horizontal">
+                    <input type="hidden" asp-for="TruckEntryId" />
+                    <input type="hidden" asp-for="ExitStatus"/>
+
+                    <div class="box-body">
+                        <div class="row">
+                            <!-- Exit Date -->
+                            <div class="col-lg-6" style="margin-top: 20px;">
+                                <label class="label label-success">Exit Date</label>
+                                <input asp-for="ExitDate" type="datetime-local" class="form-control" required />
+                                <span asp-validation-for="ExitDate" class="text-danger"></span>
+                            </div>
+
+                            <!-- Exit Status Display (readonly) -->
+                            <div class="col-lg-6" style="margin-top: 20px;">
+                                <label class="label label-success">Exit Status</label>
+                                <input type="text" class="form-control"
+                                       value="@Model.ExitStatus" readonly />
+                            </div>
+
+                            <!-- Interchange Number-->
+
+                            @if (Model.ExitStatus != "Empty")
+                            {
+                                <div class="col-lg-6" style="margin-top: 20px;">
+                                    <label class="label label-success">Interchange No</label>
+                                    <input asp-for="InterchangeNo" type="text" class="form-control" required />
+                                    <span asp-validation-for="InterchangeNo" readonly  class="text-danger"></span>
+                                </div>
+                            }
+                            else
+                            {
+                                <input type="hidden" asp-for="InterchangeNo" value="" />
+                            }
+                            
+                            
+
+                            <!-- Destination Terminal (Conditional) -->
+                            @if (Model.DestinationTerminalRequired)
+                            {
+                                <input type="hidden" asp-for="DestinationTerminal"/>
+                                <div class="col-lg-6" style="margin-top: 20px;">
+                                    <label class="label label-success">Destination</label>
+                                    <input type="text" class="form-control"
+                                           value="@Model.DestinationTerminal" readonly />
+                                </div>
+                            }
+                            else if (Model.ExitStatus == "Loaded")
+                            {
+                                <!-- Exit Status Display (readonly) -->
+                                <input type="hidden" asp-for="DestinationTerminal"/>
+                                <div class="col-lg-6" style="margin-top: 20px;">
+                                    <label class="label label-success">Destination</label>
+                                    <input type="text" class="form-control"
+                                           value="@Model.DestinationTerminal" readonly />
+                                </div>
+
+                            }
+                            
+
+
+                        </div>
+                    </div>
+
+                    <div class="box-footer">
+                        <a asp-action="ExitTruck" class="btn btn-default">Cancel</a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fa fa-check"></i> Confirm Exit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+

@@ -1,0 +1,97 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model Driver
+@{ 
+    var country = Db.Country.Where(i => i.IsDeleted == false).OrderBy(i=>i.CountryName).ToList();
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Driver Registration</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddDriver" role="form" method="post" enctype="multipart/form-data" asp-controller="TruckRegister" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">First Name</Label>
+                    <input asp-for="FirstName" type="text" class="form-control" placeholder="John"/>
+                    <span asp-validation-for="FirstName" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Last Name</Label>
+                    <input asp-for="LastName" type="text" class="form-control" placeholder="4" />
+                    <span asp-validation-for="LastName" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">License Number</Label>
+                    <input asp-for="LicenseNo" type="text" class="form-control" placeholder="123456789" />
+                    <span asp-validation-for="LicenseNo" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">License Expiring Date</Label>
+                    <input asp-for="LicenseExpireDate" type="date" class="form-control" placeholder="Date" />
+                    <span asp-validation-for="LicenseExpireDate" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Country</Label>
+                    <select asp-for="CountryID" id="ddcountry" style="width:100%;" class="form-control select2">
+                        <option Value="">----Select Country ----</option>
+                        @{
+                            foreach (var a in country)
+
+                            {
+                                <option value="@a.CountryID">@a.CountryName</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="CountryID" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>
+
+

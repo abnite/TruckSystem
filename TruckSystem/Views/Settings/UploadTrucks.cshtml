@@ -1,0 +1,214 @@
+@{
+    ViewData["Title"] = "Upload Containers";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        Container Management
+        <small>Upload Trucks</small>
+    </h1>
+    <ol class="breadcrumb">
+        <li><a href="#"><i class="fa fa-dashboard"></i> Dashboard</a></li>
+        <li><a asp-action="Index">Trucks</a></li>
+        <li class="active">Upload</li>
+    </ol>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-upload"></i> Upload Trucks Data</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <form id="uploadForm" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="file">Select Excel File (.xlsx)</label>
+                            <input type="file" name="file" id="file" class="form-control" accept=".xlsx" required />
+                            <p class="help-block">Maximum file size: 5MB</p>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-upload"></i> Upload
+                        </button>
+                    </form>
+
+                    <!-- Progress Bar -->
+                    <div class="progress mt-3" style="display: none;">
+                        <div id="progressBar" class="progress-bar progress-bar-striped active" 
+                             role="progressbar" style="width: 0%;" 
+                             aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                    </div>
+
+                    <!-- Upload Results -->
+                    <div id="uploadResults" class="mt-3"></div>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+
+            <div class="box box-info">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-table"></i> Excel File Format</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <p>Ensure your Excel file follows this format:</p>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr class="bg-gray">
+                                    <th>No.</th>
+                                    <th>Truck No</th>
+                                    <th>Country</th>
+                                    <th>Axle Type.</th>
+                                    <th>Colour</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>TR123</td>
+                                <td>Ghana</td>
+                                <td>2</td>
+                                <td>Red</td>
+                            </tr>
+                            <tr>
+                                <td>1</td>
+                                <td>TR124</td>
+                                <td>Mali</td>
+                                <td>6</td>
+                                <td>Black</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="callout callout-info mt-3">
+                        <h4><i class="icon fa fa-info-circle"></i> Note</h4>
+                        <p>The file should contain exactly these columns in the same order.</p>
+                    </div>
+                    <div class="callout callout-warning">
+                        <h4><i class="icon fa fa-exclamation-triangle"></i> Important</h4>
+                        <p>CRN and Container Number combinations must be unique.</p>
+                    </div>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#uploadForm').on('submit', function (e) {
+                e.preventDefault();
+
+                var formData = new FormData(this);
+                var progressBar = $('#progressBar');
+                var progressContainer = $('.progress');
+                var uploadResults = $('#uploadResults');
+                var submitButton = $(this).find('button[type="submit"]');
+
+                // Clear previous results
+                uploadResults.html('');
+                
+                // Show the progress bar and disable submit button
+                progressContainer.show();
+                submitButton.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Uploading...');
+
+                $.ajax({
+                    url: '@Url.Action("UploadTrucks", "Settings")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    xhr: function () {
+                        var xhr = new XMLHttpRequest();
+                        xhr.upload.addEventListener('progress', function (e) {
+                            if (e.lengthComputable) {
+                                var percent = Math.round((e.loaded / e.total) * 100);
+                                progressBar.css('width', percent + '%').attr('aria-valuenow', percent).text(percent + '%');
+                            }
+                        }, false);
+                        return xhr;
+                    },
+                    success: function (response) {
+                        progressContainer.hide();
+                        submitButton.prop('disabled', false).html('<i class="fa fa-upload"></i> Upload');
+
+                        if (response.success) {
+                            var successHtml = `
+                                <div class="alert alert-success alert-dismissible">
+                                    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                                    <h4><i class="icon fa fa-check"></i> Upload Completed</h4>
+                                    <p><strong>Successfully processed:</strong> ${response.successCount} Trucks</p>
+                                    ${response.errorCount > 0 ? 
+                                        `<p><strong>Errors encountered:</strong> ${response.errorCount} Trucks</p>` : 
+                                        ''}
+                            `;
+
+                            if (response.errors && response.errors.length > 0) {
+                                successHtml += `
+                                    <div class="mt-2">
+                                        <h5>Error Details:</h5>
+                                        <ul class="mb-0">
+                                            ${response.errors.map(error => `<li>${error}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                `;
+                            }
+
+                            successHtml += `</div>`;
+                            uploadResults.html(successHtml);
+                        } else {
+                            uploadResults.html(`
+                                <div class="alert alert-danger alert-dismissible">
+                                    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                                    <h4><i class="icon fa fa-ban"></i> Upload Failed</h4>
+                                    <p>${response.message}</p>
+                                </div>
+                            `);
+                        }
+                    },
+                    error: function (xhr) {
+                        progressContainer.hide();
+                        submitButton.prop('disabled', false).html('<i class="fa fa-upload"></i> Upload');
+                        
+                        var errorMessage = "An unexpected error occurred during the upload.";
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+                        
+                        uploadResults.html(`
+                            <div class="alert alert-danger alert-dismissible">
+                                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                                <h4><i class="icon fa fa-ban"></i> Upload Error</h4>
+                                <p>${errorMessage}</p>
+                            </div>
+                        `);
+                    },
+                    complete: function () {
+                        progressContainer.hide();
+                        $('#uploadForm button').prop('disabled', false);
+                    }
+                });
+            });
+        });
+    </script>
+}

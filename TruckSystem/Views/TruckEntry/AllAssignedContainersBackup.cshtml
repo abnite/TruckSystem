@@ -1,0 +1,94 @@
+﻿
+@{
+    ViewData["Title"] = "Trucks";
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    double terminalPayableDays = 0;
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var trucks = Db.ContainerAssignments.Where(i => i.IsDeleted == false && i.TruckEntry.UnitID == staff.Location).Include(i => i.CreatedBy).Include(i=>i.TruckEntry).Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry.Driver).OrderByDescending(i => i.DateLoaded).ToList();
+
+    if (User.IsInRole("Admin"))
+    {
+        trucks = Db.ContainerAssignments.Where(i => i.IsDeleted == false).Include(i => i.CreatedBy).Include(i => i.TruckEntry).Include(i => i.TruckEntry.Unit).Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry.Driver).OrderByDescending(i => i.DateLoaded).ToList();
+    }
+
+    // var getLocation= DataHelper.getUserLocation()
+}
+<section class="content-header">
+    <h1>
+        All Assign Containers 
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> All Assign Containers</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Containers No</th>
+                                <th>size</th>
+                                <th>Date Loaded</th>
+                                <th>Status</th>
+                                <th>Truck No</th>
+                                <th>Driver's Name</th>
+                                <th>Truck Entry Date</th>
+                                <th>Location</th>
+                                <th>Date Created</th>
+                                <th>Assigned By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var Unitcounter = 1;
+                                foreach (var u in trucks)
+                                {
+                                    <tr style="font-size:12px;">
+                                        <td>@Unitcounter</td>
+                                        <td>@u.containerNo</td>
+                                        <td>@u.ContainerSize</td>
+                                        <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+                                        <td>@u.ContainerLoadingSatus</td>
+                                        <td>@u.TruckEntry.TruckRegister.TruckNo.ToUpper()</td>
+                                        <td>@u.TruckEntry.Driver.FirstName.ToUpper() @u.TruckEntry.Driver.LastName.ToUpper()</td>
+                                       
+                                        <td>@u.TruckEntry.DateArrival.ToString("dd MMM, yyyy hh:mm").ToUpper()</td>
+                                        <td>@u.TruckEntry.Unit.UnitName.ToUpper()</td>
+                                        <td>@u.DateCreated.ToString("dd MMM, yyyy").ToUpper()</td>
+                                        <td>@u.CreatedBy.FirstName.ToUpper() @u.CreatedBy.LastName.ToUpper()</td>
+                                    
+                                    </tr>
+                                    Unitcounter++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>

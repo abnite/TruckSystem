@@ -1,0 +1,207 @@
+@{
+    ViewBag.Title = "Container Condition";
+    Layout = "_Layout";
+    
+    Guid TruckEntryId = ViewBag.TruckEntryId;
+    var containers = ViewBag.Containers as List<TmsContainerAssignment>;
+    var conditions = ViewBag.Conditions as List<conditionTypes>;
+}
+
+<section class="content-header">
+    <h1>
+        Container Condition
+        <small>@TruckEntryId</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-box"></i> Container Condition</h3>
+        </div>
+        <div class="box-body">
+            <form id="containerForm">
+                <input type="hidden" id="truckIdField" value="@TruckEntryId" />
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="containerNumber">Container Number</label>
+                            <select class="form-control" required id="containerNumber">
+                                <option value="">Select Container</option>
+                                @foreach (var container in containers)
+                                {
+                                    <option value="@container.Id">@container.containerNo</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="condition">Condition</label>
+                            <select class="form-control" required id="condition">
+                                <option value="">Select Condition</option>
+                                @foreach (var condition in conditions)
+                                {
+                                    <option value="@condition.conditionTypeID">@condition.conditionType</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="containerPart">Container Part</label>
+                            <select class="form-control" required id="containerPart">
+                                <option value="">Select Part</option>
+                                <option value="Back">Back</option>
+                                <option value="Bottom">Bottom</option>
+                                <option value="Front">Front</option>
+                                <option value="Inside">Inside</option>
+                                <option value="Left Side">Left Side</option>
+                                <option value="Right Side">Right Side</option>
+                                <option value="Top">Top</option>
+                                <option value="All Over">All Over</option>
+                                <option value="All Sides">All Sides</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="severity">Severity</label>
+                            <select class="form-control" required id="severity">
+                                <option value="">Select Severity</option>
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="description">Damage Description</label>
+                            <textarea class="form-control" id="description"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" id="addRow">
+                    <i class="fa fa-plus"></i> Add Condition
+                </button>
+            </form>
+            
+            <div class="table-responsive" style="margin-top: 20px;">
+                <table class="table table-bordered table-striped" id="containerTable">
+                    <thead>
+                        <tr>
+                            <th>Container Number</th>
+                            <th>Condition</th>
+                            <th>Container Part</th>
+                            <th>Severity</th>
+                            <th>Description</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            
+            <div class="text-right" style="margin-top: 20px;">
+                <button type="button" class="btn btn-success" id="submitAll">
+                    <i class="fa fa-check"></i> Submit All Conditions
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+    $(document).ready(function () {
+        // Add row to table
+        $('#addRow').click(function () {
+            if (!$('#containerForm')[0].checkValidity()) {
+                $('#containerForm')[0].reportValidity();
+                return;
+            }
+
+            var containerNumber = $('#containerNumber option:selected').text();
+            var containerId = $('#containerNumber').val();
+            var condition = $('#condition option:selected').text();
+            var conditionId = $('#condition').val();
+            var containerPart = $('#containerPart option:selected').text();
+            var description = $('#description').val();
+            var severity = $('#severity option:selected').text();
+
+            var newRow = `
+                <tr>
+                    <td data-id="${containerId}">${containerNumber}</td>
+                    <td data-id="${conditionId}">${condition}</td>
+                    <td>${containerPart}</td>
+                    <td>${severity}</td>
+                    <td>${description}</td>
+                    <td>
+                        <button type="button" class="btn btn-danger btn-sm deleteRow">
+                            <i class="fa fa-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>`;
+            
+            $('#containerTable tbody').append(newRow);
+            $('#containerForm')[0].reset();
+        });
+
+        // Delete row
+        $('#containerTable').on('click', '.deleteRow', function () {
+            $(this).closest('tr').remove();
+        });
+
+        // Submit all data
+        $('#submitAll').click(function () {
+            if ($('#containerTable tbody tr').length === 0) {
+                alert('Please add at least one condition before submitting.');
+                return;
+            }
+
+            var truckId = $('#truckIdField').val();
+            var containerData = [];
+            
+            $('#containerTable tbody tr').each(function () {
+                var row = $(this);
+                containerData.push({
+                    TmsContainerAssignmentId: row.find('td:eq(0)').data('id'),
+                    conditionTypeID: row.find('td:eq(1)').data('id'),
+                    damagePart: row.find('td:eq(2)').text(),
+                    Severity: row.find('td:eq(3)').text(),
+                    DamageDescription: row.find('td:eq(4)').text()
+                });
+            });
+
+            $.ajax({
+                type: 'POST',
+                url: '@Url.Action("SubmitContainerCondition", "TmsExitTruck")',
+                contentType: 'application/json',
+                data: JSON.stringify({ 
+                    TruckId: truckId, 
+                    ContainerData: containerData 
+                }),
+                beforeSend: function() {
+                    $('#submitAll').prop('disabled', true)
+                        .html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+                },
+                success: function (response) {
+                    if (response.success) {
+                        window.location.href = response.redirectUrl;
+                    } else {
+                        alert('Error: ' + (response.message || 'Failed to submit data'));
+                    }
+                },
+                error: function (xhr) {
+                    alert('Error: ' + xhr.responseText);
+                },
+                complete: function() {
+                    $('#submitAll').prop('disabled', false)
+                        .html('<i class="fa fa-check"></i> Submit All Conditions');
+                }
+            });
+        });
+    });
+    </script>
+}

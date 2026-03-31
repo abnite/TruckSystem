@@ -1,0 +1,465 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckSystem.ViewModels.TruckAppointment.SlotSelectionViewModel
+
+@{
+    ViewBag.Title = "Select Time Slot";
+    Layout = "_TruckAppointmentLayout";
+}
+
+<style>
+    /*–––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––*/
+    .appointment-container {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+    }
+    .summary-card {
+        background: var(--primary-light);
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .summary-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    .summary-item { min-width: 200px; }
+    .summary-label {
+        font-weight: 600;
+        color: var(--primary-dark);
+        margin-bottom: 0.3rem;
+    }
+    .summary-value { font-size: 1.1rem; }
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 1.5rem;
+        color: var(--primary);
+        border-bottom: 2px solid var(--gray-light);
+        padding-bottom: 0.8rem;
+    }
+    .section-header i { font-size: 1.5rem; }
+    .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .slot-card {
+        border: 1px solid var(--gray-light);
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        transition: var(--transition);
+        cursor: pointer;
+        position: relative;
+    }
+    .slot-card:hover {
+        border-color: var(--secondary);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    .slot-card.selected {
+        border: 2px solid var(--accent);
+        background: rgba(255, 107, 0, 0.05);
+    }
+    .slot-time {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--primary-dark);
+    }
+    .slot-capacity {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 0.8rem;
+    }
+    .capacity-bar {
+        height: 8px;
+        background: var(--gray-light);
+        border-radius: 4px;
+        overflow: hidden;
+        flex: 1;
+    }
+    .capacity-fill {
+        height: 100%;
+        background: var(--success);
+    }
+    .capacity-text {
+        font-size: 0.9rem;
+        color: var(--gray);
+    }
+    .slot-status {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .status-available {
+        background: rgba(40, 167, 69, 0.15);
+        color: var(--success);
+    }
+    .status-limited {
+        background: rgba(255, 193, 7, 0.15);
+        color: #c29d0b;
+    }
+    .status-almost-full {
+        background: rgba(220, 53, 69, 0.15);
+        color: var(--danger);
+    }
+    .status-full {
+        background: var(--gray-light);
+        color: var(--gray);
+    }
+
+    /* Truck & Driver form styles */
+    .form-section {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 1.5rem;
+        color: var(--primary);
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid var(--gray-light);
+    }
+    .section-title i { font-size: 1.5rem; }
+    .form-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .form-group {
+        flex: 1;
+        min-width: 250px;
+    }
+    .form-label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: var(--primary-dark);
+    }
+    .form-control {
+        width: 100%;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--gray-light);
+        border-radius: var(--border-radius);
+        font-size: 1rem;
+        transition: var(--transition);
+    }
+    .form-control:focus {
+        border-color: var(--secondary);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 169, 224, 0.2);
+    }
+    .form-select {
+        width: 100%;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--gray-light);
+        border-radius: var(--border-radius);
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 16px 12px;
+    }
+    .required-indicator { color: var(--danger); }
+    .validation-message {
+        color: var(--danger);
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+        display: block;
+    }
+
+    .action-bar {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--gray-light);
+    }
+
+    @@media (max-width: 768px) {
+        .appointment-container { padding: 1.5rem; }
+        .slots-grid { grid-template-columns: 1fr; }
+    }
+    /*–––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––*/
+</style>
+
+<div class="appointment-container">
+  <div class="summary-card">
+    <div class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">Invoice Number</div>
+        <div class="summary-value">@Model.InvoiceNumber</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Scheduled Date</div>
+        <div class="summary-value">@Model.ScheduleDate.ToString()</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Terminal</div>
+        <div class="summary-value">@Model.Terminal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <i class="fas fa-clock"></i>
+    <h2>Select Time Slot</h2>
+  </div>
+
+  <div class="slots-grid" id="slotsContainer">
+    @foreach (var slot in Model.AvailableSlots)
+    {
+      <div class="slot-card"
+           data-slot-id="@slot.Id">
+        <div class="slot-time">
+          @slot.StartTime.ToString() - @slot.EndTime.ToString()
+        </div>
+        <div class="slot-capacity">
+          <div class="capacity-bar">
+            <div class="capacity-fill"
+                 style="width:@(Math.Round((double)slot.AvailableCapacity/slot.MaxCapacity*100))%"></div>
+          </div>
+          <div class="capacity-text">
+            @slot.AvailableCapacity of @slot.MaxCapacity trucks available
+          </div>
+        </div>
+        <div class="slot-status @GetStatusClass(slot.Status)">
+          @slot.Status
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (!Model.AvailableSlots.Any())
+  {
+    <div class="alert alert-warning">
+      <i class="fas fa-exclamation-triangle mr-2"></i>
+      No available time slots for @Model.ScheduleDate.ToString() at @Model.Terminal.
+      Please try another date or contact support.
+    </div>
+  }
+
+  <form id="bookingForm" asp-action="BookAppointment" method="post">
+    <input type="hidden" asp-for="InvoiceNumber" />
+    <input type="hidden" id="selectedSlotId" name="SlotId" />
+    <input type="hidden" asp-for="CustomerName" />
+
+    <div class="form-section">
+      <div class="section-title">
+        <i class="fas fa-trucks"></i>
+        <h2>Truck &amp; Driver Information</h2>
+      </div>
+      <div id="truckContainer">
+        @for (int i = 0; i < Model.TruckSelections.Count; i++)
+        {
+          <div class="truck-form">
+            <div class="truck-header">
+              <div class="truck-number">Truck @(i + 1)</div>
+              @if (i > 0)
+              {
+                <button type="button" class="btn btn-sm btn-danger remove-truck">
+                  <i class="fas fa-trash"></i> Remove
+                </button>
+              }
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">
+                  Truck License Plate <span class="required-indicator">*</span>
+                </label>
+                <select  name="Trucks[@i].TruckId" class="form-control truck-select" required>
+                  <option value="">-- Select Truck --</option>
+                  @foreach (var truck in Model.AvailableTrucks)
+                  {
+                    <option value="@truck.Id"
+                            data-driver="@truck.DriverName"
+                            data-contact="@truck.DriverContact"
+                            selected="@(truck.Id == Model.TruckSelections[i].Id)">
+                      @truck.LicensePlate
+                    </option>
+                  }
+                </select>
+                <span class="validation-message"></span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Driver Name</label>
+                <input type="text"
+                       name="Trucks[@i].DriverName"
+                       value="@Model.TruckSelections[i].DriverName"
+                       class="driver-name form-control" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Driver Contact</label>
+                <input type="tel"
+                       name="Trucks[@i].DriverContact"
+                       value="@Model.TruckSelections[i].DriverContact"
+                       class="driver-contact form-control" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Assigned Containers</label>
+              <div class="containers-grid">
+                @foreach (var container in Model.Containers)
+                {
+                  <div class="container-item">
+                    <input type="checkbox"
+                           name="Trucks[@i].ContainerNumbers"
+                           value="@container.Number"
+                           class="form-check-input container-checkbox"
+                           @(Model.TruckSelections[i].ContainerNumbers.Contains(container.Number) ? "checked" : "") />
+                    <label>@container.Number (@container.Size)</label>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+      <button type="button" id="addTruckBtn" class="btn btn-secondary">
+        <i class="fas fa-plus"></i> Add Another Truck
+      </button>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">
+        <i class="fas fa-envelope"></i>
+        <h2>Confirmation Details</h2>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="EmailAddress">
+          Email Address <span class="required-indicator">*</span>
+        </label>
+        <input  type="email"
+               id="EmailAddress"
+               name="EmailAddress"
+               class="form-control"
+               value="@Model.CustomerEmail"
+               placeholder="Enter email for confirmation"
+               required />
+        <span class="validation-message" id="emailValidation"></span>
+      </div>
+      <div class="form-group">
+        <div class="form-check">
+          <input class="form-check-input"
+                 type="checkbox"
+                 id="SendSMS"
+                 name="SendSMS" />
+          <label class="form-check-label" for="SendSMS">
+            Send SMS notification to driver
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <a asp-action="InvoiceSearch" class="btn btn-secondary">
+        <i class="fas fa-arrow-left mr-2"></i> Back to Search
+      </a>
+      <button type="submit" id="bookButton" class="btn btn-primary" disabled>
+        <i class="fas fa-calendar-check mr-2"></i> Book Appointment
+      </button>
+    </div>
+  </form>
+</div>
+
+@functions {
+  // classic switch/case rather than C#-8 switch expression
+  string GetStatusClass(string status)
+  {
+    switch (status)
+    {
+      case "Available":
+        return "status-available";
+      case "Limited":
+        return "status-limited";
+      case "Almost Full":
+        return "status-almost-full";
+      case "Full":
+        return "status-full";
+      default:
+        return "";
+    }
+  }
+}
+
+@section Scripts {
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const slotsContainer = document.getElementById('slotsContainer');
+      const slotInput      = document.getElementById('selectedSlotId');
+      const bookButton     = document.getElementById('bookButton');
+      const emailInput     = document.getElementById('EmailAddress');
+      const truckContainer = document.getElementById('truckContainer');
+
+      var emailRegex     = new RegExp("^[^\\s@@]+@@[^\\s@@]+\\.[^\\s@@]+$");
+      let selectedSlotId   = null;
+
+      // 1) Handle slot clicks
+      slotsContainer.querySelectorAll('.slot-card').forEach(card => {
+        card.addEventListener('click', function() {
+          slotsContainer.querySelectorAll('.slot-card.selected')
+            .forEach(c => c.classList.remove('selected'));
+
+          this.classList.add('selected');
+          selectedSlotId = this.dataset.slotId;
+          slotInput.value = selectedSlotId;
+          validateForm();
+        });
+      });
+
+      // 2) Wire up truck-select → auto-fill driver
+      function wireTruckSelects() {
+        truckContainer.querySelectorAll('.truck-select').forEach(sel => {
+          sel.addEventListener('change', function() {
+            const opt  = this.options[this.selectedIndex];
+            const form = this.closest('.truck-form');
+            form.querySelector('.driver-name').value    = opt.dataset.driver  || '';
+            form.querySelector('.driver-contact').value = opt.dataset.contact || '';
+            validateForm();
+          });
+        });
+      }
+      wireTruckSelects();
+
+      // 3) Re-validate when email changes
+      emailInput.addEventListener('input', validateForm);
+
+      // 4) After dynamically adding a truck form
+      document.getElementById('addTruckBtn')
+        .addEventListener('click', function() {
+          wireTruckSelects();
+          validateForm();
+        });
+
+      // 5) Central validation toggle
+      function validateForm() {
+        let ok = true;
+        if (!selectedSlotId) ok = false;
+        if (!emailRegex.test(emailInput.value)) ok = false;
+        truckContainer.querySelectorAll('.truck-select')
+          .forEach(sel => { if (!sel.value) ok = false; });
+        bookButton.disabled = !ok;
+      }
+
+      // 6) Kick off
+      validateForm();
+    });
+  </script>
+}

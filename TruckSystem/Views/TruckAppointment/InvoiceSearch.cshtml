@@ -1,0 +1,457 @@
+@model TruckSystem.ViewModels.TruckAppointment.InvoiceSearchViewModel
+
+@{
+    ViewBag.Title = "Search Invoice";
+    Layout = "_TruckAppointmentLayout";
+}
+
+<style>
+    /* View-specific styles */
+    .page-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .page-title {
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: var(--primary-dark);
+        margin-bottom: 0.8rem;
+        position: relative;
+        display: inline-block;
+    }
+
+    .page-title::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80px;
+        height: 4px;
+        background: var(--accent);
+        border-radius: 2px;
+    }
+
+    .page-subtitle {
+        color: var(--gray);
+        font-size: 1.1rem;
+        max-width: 600px;
+        margin: 1rem auto 0;
+    }
+
+    /* Search Card */
+    .search-card {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        padding: 2.5rem;
+        margin-bottom: 2.5rem;
+        transition: var(--transition);
+    }
+
+    .search-card:hover {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--primary);
+        margin-bottom: 1.5rem;
+    }
+
+    .card-title i {
+        font-size: 1.8rem;
+    }
+
+    .search-form {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .search-input {
+        flex: 1;
+        min-width: 250px;
+    }
+
+    .search-input input {
+        width: 100%;
+        padding: 1rem 1.5rem;
+        border: 2px solid var(--gray-light);
+        border-radius: var(--border-radius);
+        font-size: 1.1rem;
+        transition: var(--transition);
+    }
+
+    .search-input input:focus {
+        border-color: var(--secondary);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 169, 224, 0.2);
+    }
+
+    .search-input input::placeholder {
+        color: #a0aec0;
+    }
+
+    .search-button {
+        background: var(--accent);
+        color: white;
+        border: none;
+        padding: 0 2.5rem;
+        border-radius: var(--border-radius);
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 10px rgba(255, 107, 0, 0.3);
+    }
+
+    .search-button:hover {
+        background: #e05a00;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(255, 107, 0, 0.4);
+    }
+
+    .validation-error {
+        color: var(--danger);
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+        display: block;
+        min-height: 1.5rem;
+    }
+
+    /* Results Section */
+    .results-section {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        animation: fadeIn 0.5s ease;
+    }
+
+    @@keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .results-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 1.5rem;
+        color: var(--secondary);
+    }
+
+    .results-header i {
+        font-size: 1.8rem;
+    }
+
+    .invoice-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .invoice-table th {
+        background-color: var(--primary-light);
+        text-align: left;
+        padding: 1rem;
+        font-weight: 600;
+        color: var(--primary-dark);
+        width: 30%;
+    }
+
+    .invoice-table td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--gray-light);
+    }
+
+    .container-list {
+        list-style: none;
+    }
+
+    .container-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0.5rem 0;
+    }
+
+    .container-icon {
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    .status-badge {
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .badge-scheduled {
+        background: rgba(40, 167, 69, 0.15);
+        color: var(--success);
+    }
+
+    .badge-pending {
+        background: rgba(255, 193, 7, 0.15);
+        color: #c29d0b;
+    }
+
+    /* Action Section */
+    .action-section {
+        text-align: center;
+        margin-top: 1.5rem;
+    }
+
+    .proceed-button {
+        background: var(--success);
+        color: white;
+        border: none;
+        padding: 1rem 2.5rem;
+        border-radius: var(--border-radius);
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3);
+    }
+
+    .proceed-button:hover {
+        background: #218838;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(40, 167, 69, 0.4);
+    }
+
+    .alert-warning {
+        background: rgba(255, 193, 7, 0.15);
+        border-left: 4px solid var(--warning);
+        padding: 1.2rem;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 1.5rem;
+    }
+
+    .alert-warning i {
+        color: var(--warning);
+        font-size: 1.5rem;
+    }
+    
+    /* Invoice Suggestions */
+    .suggestions-container {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        padding: 1.5rem;
+        margin-top: 1.5rem;
+    }
+    
+    .suggestions-title {
+        color: var(--primary);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .suggestions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    
+    .suggestion-item {
+        background: var(--primary-light);
+        padding: 0.8rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: var(--transition);
+        text-align: center;
+    }
+    
+    .suggestion-item:hover {
+        background: var(--primary);
+        color: white;
+        transform: translateY(-3px);
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .search-form {
+            flex-direction: column;
+        }
+        
+        .search-button {
+            width: 100%;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .search-card, .results-section {
+            padding: 1.5rem;
+        }
+        
+        .invoice-table {
+            display: block;
+            overflow-x: auto;
+        }
+        
+        .suggestions-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .page-title {
+            font-size: 1.8rem;
+        }
+    }
+</style>
+
+<div class="page-header">
+    <h1 class="page-title">Search for Your Invoice</h1>
+    <p class="page-subtitle">Enter your invoice number to view details and schedule appointments</p>
+</div>
+
+<div class="search-card">
+    <div class="card-title">
+        <i class="fas fa-search"></i>
+        <h2>Find Your Invoice</h2>
+    </div>
+    <form asp-action="InvoiceSearch" method="post" class="search-form">
+        <div class="search-input">
+            <input asp-for="InvoiceNumber" 
+                   class="form-control" 
+                   placeholder="e.g. INV-001245" />
+            <span asp-validation-for="InvoiceNumber" class="validation-error"></span>
+        </div>
+        <button type="submit" class="search-button">
+            <i class="fas fa-search"></i> Search
+        </button>
+    </form>
+</div>
+
+@if (Model?.InvoiceDetails != null)
+{
+    <div class="results-section">
+        <div class="results-header">
+            <i class="fas fa-file-invoice"></i>
+            <h2>Invoice Details</h2>
+        </div>
+        
+        <table class="invoice-table">
+            <tbody>
+            <tr>
+                <th>Invoice Number</th>
+                <td>@Model.InvoiceDetails.InvoiceNumber</td>
+            </tr>
+            <tr>
+                <th>DO No</th>
+                <td>@Model.InvoiceDetails.DeliveryOrderNumber</td>
+            </tr>
+            <tr>
+                <th>BL No</th>
+                <td>@Model.InvoiceDetails.BLNo</td>
+            </tr>
+                <tr>
+                    <th>Agency Name</th>
+                    <td>@Model.InvoiceDetails.CustomerName</td>
+                </tr>
+            <tr>
+                <th>Invoice Date</th>
+                <td>@Model.InvoiceDetails.InvoiceDate</td>
+            </tr>
+            <tr>
+                <th>Payment Status</th>
+                <td>@Model.InvoiceDetails.PaymentStatus</td>
+            </tr>
+            <tr>
+                <th>Invoice amount </th>
+                <td>@Model.InvoiceDetails.Amount</td>
+            </tr>
+            <tr>
+                <th>Delivery Terminal </th>
+                <td>@Model.InvoiceDetails.DeliveryTerminal</td>
+            </tr>
+            <tr>
+                <th>Schedule Date </th>
+                <td>@Model.InvoiceDetails.ScheduleDate</td>
+            </tr>
+                <tr>
+                    <th>Containers</th>
+                    <td>
+                        <ul class="container-list">
+                            @foreach (var c in Model.InvoiceDetails.Containers)
+                            {
+                                <li class="container-item">
+                                    <i class="fas fa-box container-icon"></i>
+                                    <strong>@c.ContainerNumber</strong> (@c.Size)
+                                    @if (c.IsScheduled==1)
+                                    {
+                                        <span class="status-badge badge-scheduled">Scheduled</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge badge-pending">Not Scheduled</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        
+        @if (Model.InvoiceDetails.Containers.Any(c => c.IsScheduled==1))
+        {
+            <div class="action-section">
+                <a asp-action="SelectSlot"
+                   asp-route-invoiceNumber="@Model.InvoiceNumber"
+                   class="proceed-button">
+                    Proceed to Appointment <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="alert-warning">
+                <i class="fas fa-exclamation-circle"></i>
+                <div>
+                    <strong>No containers on this invoice are scheduled.</strong> Please contact GPHA support for assistance.
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        $(document).ready(function() {
+            // Add click handler to suggestion items
+            $('.suggestion-item').on('click', function() {
+                $('#InvoiceNumber').val($(this).text());
+                $('form').submit();
+            });
+            
+            // Add animation to search button
+            $('button[type="submit"]').on('click', function() {
+                $(this).html('<i class="fas fa-spinner fa-spin"></i> Searching...');
+            });
+        });
+    </script>
+}

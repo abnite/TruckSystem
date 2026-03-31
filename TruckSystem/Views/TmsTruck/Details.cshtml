@@ -1,0 +1,657 @@
+@model TmsTruckEntry
+
+@{
+    ViewBag.Title = "Truck Entry Details";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <div class="header-container">
+        <div class="truck-icon">
+            <i class="fa fa-truck"></i>
+        </div>
+        <div class="header-text">
+            <h1>Truck Entry Details</h1>
+            <p class="truck-number">@Model.TmsTruckRegister?.TruckNo</p>
+        </div>
+        <div class="status-badge status-@Model.Status.ToString().ToLower()">
+            @Model.Status
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="box-tools pull-right" style="margin-top: -34px;">
+        <a asp-action="AssignContainer" asp-controller="TmsTruck" asp-route-id="@Model.Id"  class="btn btn-primary btn-sm">
+            <i class="fa fa-plus"></i> Assign Containers
+        </a>
+    </div>
+    <div class="dashboard-container">
+        <!-- Left Panel - Truck Information -->
+        <div class="info-panel">
+            <div class="panel-header">
+                <h2><i class="fa fa-info-circle"></i> Entry Information</h2>
+            </div>
+            <div class="panel-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Truck Number</label>
+                        <div class="value">@Model.TmsTruckRegister?.TruckNo</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Driver</label>
+                        <div class="value">
+                            @(Model.TmsDriverRegistration != null ? $"{Model.TmsDriverRegistration.FirstName} {Model.TmsDriverRegistration.LastName}" : "N/A")
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <label>Terminal</label>
+                        <div class="value">@Model.Unit?.UnitName</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Arrival Date</label>
+                        <div class="value">
+                            <i class="fa fa-calendar"></i> @Model.DateArrival.ToString("dd-MMM-yyyy")
+                            <i class="fa fa-clock-o"></i> @Model.DateArrival.ToString("HH:mm")
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <label>Interchange No</label>
+                        <div class="value">@(Model.InterchangeNo ?? "N/A")</div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <button class="action-btn print-btn">
+                        <i class="fa fa-print"></i> Print Summary
+                    </button>
+                    <button class="action-btn export-btn">
+                        <i class="fa fa-file-pdf-o"></i> Export to PDF
+                    </button>
+                </div>
+                
+                <!--Truck Exit Information -->
+                @if (ViewBag.ExitTruck != null)
+                {
+                    var exitTruck = (TmsExitTruck)ViewBag.ExitTruck;
+                    <div class="exit-info">
+                        <div class="panel-header">
+                            <h2><i class="fa fa-sign-out"></i> Exit Information</h2>
+                        </div>
+                        <div class="panel-body">
+                            <div class="info-grid">
+                               <!-- <div class="info-item">
+                                    <label>Exit Date</label>
+                                    <div class="value">
+                                        <i class="fa fa-calendar"></i> @exitTruck?.DateExit?.ToString("dd-MMM-yyyy")
+                                        <i class="fa fa-clock-o"></i> @exitTruck?.DateExit?.ToString("HH:mm")
+                                    </div>
+                                </div>-->
+                                <div class="info-item">
+                                    <label>Destination Terminal</label>
+                                    <div class="value">@exitTruck?.DestinationTerminal</div>
+                                </div>
+                                <div class="info-item">
+                                    <label>Exited</label>
+                                    <div class="value">@exitTruck.Exited</div>
+                                </div>
+                                <div class="info-item">
+                                    <label>Interchange No</label>
+                                    <div class="value">@exitTruck.InterchangeNo</div>
+                                </div>
+                                
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Right Panel - Activity Timeline -->
+        <div class="timeline-panel">
+            <div class="panel-header">
+                <h2><i class="fa fa-history"></i> Activity Timeline</h2>
+                <div class="panel-actions">
+                    <a asp-action="AddActivity" asp-route-entryId="@Model.Id" class="add-activity-btn">
+                        <i class="fa fa-plus"></i> Add Activity
+                    </a>
+                    @if (ViewBag.IsTerminal3==true /*|| ViewBag.IsAdmin == true*/)
+                    {
+                        @if (ViewBag.ExitTruck == null)
+                        {
+                            <a asp-action="AddDestination" asp-route-entryId="@Model.Id" class="add-destination-btn">
+                                <i class="fa fa-map-marker"></i> Add Destination
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-action="EditDestination" asp-route-id="@ViewBag.ExitTruck.Id" class="edit-destination-btn">
+                                <i class="fa fa-edit"></i> Edit Destination
+                            </a>
+                        }
+                    }
+
+                </div>
+            </div>
+            <div class="panel-body">
+                @if (Model.Activities.Any())
+                {
+                    <div class="compact-timeline">
+                        @foreach (var activity in Model.Activities.OrderBy(a => a.ActivityDateTime))
+                        {
+                            <div class="timeline-item @(activity.Status == ActivityStatus.Completed ? "completed" : activity.Status.ToString().ToLower())">
+                                <div class="timeline-marker">
+                                    <div class="marker-icon">
+                                        <i class="fa fa-@GetActivityIcon(activity.ActivityType)"></i>
+                                    </div>
+                                    <div class="marker-line"></div>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-header">
+                                        <span class="activity-type">@activity.ActivityType</span>
+                                        <span class="activity-time">
+                                            <i class="fa fa-clock-o"></i> @activity.ActivityDateTime.ToString("dd MMM, yyyy HH:mm")
+                                        </span>
+                                        @if (!string.IsNullOrEmpty(activity.ContainerNumber))
+                                        {
+                                            <span class="container-tag">@activity.ContainerNumber</span>
+                                        }
+                                    </div>
+                                    <div class="timeline-body">
+                                        @if (!string.IsNullOrEmpty(activity.Notes))
+                                        {
+                                            <div class="activity-notes">
+                                                <i class="fa fa-comment"></i> @activity.Notes
+                                            </div>
+                                        }
+                                        <div class="activity-location">
+                                            <i class="fa fa-map-marker"></i> @activity.Unit?.UnitName
+                                        </div>
+                                    </div>
+                                    <div class="timeline-footer">
+                                        @if (activity.Status == ActivityStatus.InProgress)
+                                        {
+                                            <form asp-action="CompleteActivity" method="post">
+                                                <input type="hidden" name="id" value="@activity.Id" />
+                                                <button type="submit" class="complete-btn">
+                                                    <i class="fa fa-check"></i> Complete
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-badge status-@activity.Status.ToString().ToLower()">
+                                                @activity.Status
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fa fa-history"></i>
+                        <h3>No Activities Recorded</h3>
+                        <p>Add activities to track the truck's progress</p>
+                        <a asp-action="AddActivity" asp-route-entryId="@Model.Id" class="add-activity-btn">
+                            <i class="fa fa-plus"></i> Add First Activity
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    /* Base Styles */
+    :root {
+        --primary-color: #3498db;
+        --success-color: #2ecc71;
+        --warning-color: #f39c12;
+        --danger-color: #e74c3c;
+        --info-color: #1abc9c;
+        --dark-color: #34495e;
+        --light-color: #ecf0f1;
+        --border-color: #ddd;
+        --text-color: #333;
+        --text-light: #777;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-color);
+        background-color: #f5f7fa;
+    }
+
+    /* Header Redesign */
+    .content-header {
+        padding: 15px 20px;
+        background: white;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 20px;
+    }
+
+    .header-container {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .truck-icon {
+        font-size: 2rem;
+        color: var(--primary-color);
+    }
+
+    .header-text h1 {
+        margin: 0;
+        font-size: 2.8rem;
+        font-weight: 600;
+        color: var(--dark-color);
+    }
+
+    .truck-number {
+        margin: 0;
+        color: var(--text-light);
+        font-size: 1.8rem;
+    }
+
+    .status-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin-left: auto;
+        text-transform: uppercase;
+    }
+
+    .status-pending { background: var(--warning-color); color: white; }
+    .status-processing { background: var(--info-color); color: white; }
+    .status-completed { background: var(--success-color); color: white; }
+    .status-cancelled { background: var(--danger-color); color: white; }
+
+    /* Dashboard Layout */
+    .dashboard-container {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    @@media (max-width: 992px) {
+    .dashboard-container {
+        grid-template-columns: 1fr;
+    }
+    }
+
+    /* Panel Styles */
+    .info-panel, .timeline-panel {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        overflow: hidden;
+    }
+
+    .panel-header {
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .panel-header h2 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .panel-header i {
+        color: var(--primary-color);
+    }
+
+    .panel-body {
+        padding: 20px;
+    }
+
+    /* Info Grid */
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+
+    .info-item {
+        margin-bottom: 10px;
+    }
+
+    .info-item label {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--text-light);
+        margin-bottom: 5px;
+    }
+
+    .info-item .value {
+        font-weight: 500;
+        padding: 8px 12px;
+        background: var(--light-color);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Quick Actions */
+    .quick-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px dashed var(--border-color);
+    }
+
+    .action-btn {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 4px;
+        background: var(--light-color);
+        color: var(--text-color);
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+        background: #e0e0e0;
+    }
+
+    .print-btn i { color: var(--dark-color); }
+    .export-btn i { color: var(--danger-color); }
+
+
+    .panel-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px; /* Adjust spacing between buttons */
+    }
+
+    .add-activity-btn,
+    .add-destination-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 1.3rem;
+        text-decoration: none;
+        transition: all 0.2s;
+        white-space: nowrap; /* Prevent text wrapping */
+    }
+
+    /* Timeline Redesign */
+    .compact-timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .timeline-item {
+        display: flex;
+        gap: 15px;
+        position: relative;
+    }
+
+    .timeline-marker {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .marker-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        z-index: 2;
+    }
+
+    .timeline-item.completed .marker-icon {
+        background: var(--success-color);
+    }
+
+    .timeline-item.inprogress .marker-icon {
+        background: var(--primary-color);
+    }
+
+    .timeline-item.cancelled .marker-icon {
+        background: var(--danger-color);
+    }
+
+    .timeline-item.onhold .marker-icon {
+        background: var(--warning-color);
+    }
+
+    .marker-line {
+        flex: 1;
+        width: 2px;
+        background: var(--border-color);
+        margin-top: 5px;
+    }
+
+    .timeline-item:last-child .marker-line {
+        display: none;
+    }
+
+    .timeline-content {
+        flex: 1;
+        background: var(--light-color);
+        border-radius: 6px;
+        padding: 12px 15px;
+        margin-bottom: 5px;
+    }
+
+    .timeline-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+
+    .activity-type {
+        font-weight: 600;
+        color: var(--dark-color);
+    }
+
+    .activity-time {
+        font-size: 0.8rem;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .container-tag {
+        font-size: 0.75rem;
+        background: var(--dark-color);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: auto;
+    }
+
+    .timeline-body {
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+    }
+
+    .activity-notes {
+        background: rgba(255,255,255,0.7);
+        padding: 8px;
+        border-radius: 4px;
+        margin-bottom: 8px;
+        display: flex;
+        gap: 8px;
+    }
+
+    .activity-location {
+        font-size: 1.35rem;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .timeline-footer {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .complete-btn {
+        padding: 4px 12px;
+        background: var(--success-color);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .status-badge {
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .status-completed { background: var(--success-color); color: white; }
+    .status-inprogress { background: var(--primary-color); color: white; }
+    .status-cancelled { background: var(--danger-color); color: white; }
+    .status-onhold { background: var(--warning-color); color: white; }
+
+    /* Add Activity Button */
+    .add-activity-btn {
+        padding: 6px 12px;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 4px;
+        font-size: 1.3rem;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: background 0.2s;
+    }
+
+    .add-activity-btn:hover {
+        background: #2980b9;
+        color: white;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 30px 20px;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        color: var(--border-color);
+        margin-bottom: 15px;
+    }
+
+    .empty-state h3 {
+        margin: 10px 0;
+        color: var(--dark-color);
+    }
+
+    .empty-state p {
+        color: var(--text-light);
+        margin-bottom: 20px;
+    }
+    
+    .add-destination-btn {
+        padding: 6px 12px;
+        background: var(--info-color);
+        color: white;
+        border-radius: 4px;
+        font-size: 1.3rem;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: background 0.2s;
+        margin-left: 10px;
+    }
+
+    .add-destination-btn:hover {
+        background: #16a085;
+        color: white;
+    }
+
+    .edit-destination-btn {
+        padding: 6px 12px;
+        background: var(--warning-color);
+        color: white;
+        border-radius: 4px;
+        font-size: 1.3rem;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: background 0.2s;
+        margin-left: 10px;
+    }
+
+    .edit-destination-btn:hover {
+        background: #d68910;
+        color: white;
+    }
+</style>
+
+@functions {
+
+    string GetActivityIcon(ActivityType type)
+    {
+        switch (type)
+        {
+            case ActivityType.GateIn:
+                return "sign-in";
+            case ActivityType.ContainerLoading:
+                return "cubes";
+            case ActivityType.ExitTerminalGate:
+                return "sign-out";
+            case ActivityType.ContainerScan:
+                return "barcode";
+            case ActivityType.WaitingCustomEscort:
+                return "clock-o";
+            case ActivityType.ExitPortGate:
+                return "ship";
+            case ActivityType.DestinationEntry:
+                return "map-marker";
+            case ActivityType.DestinationExit:
+                return "flag-checkered";
+            default:
+                return "question";
+        }
+    }
+
+}

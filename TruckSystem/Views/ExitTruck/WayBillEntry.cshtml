@@ -1,0 +1,72 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ExitTruck
+@{
+
+    int TruckId = ViewBag.Truck;
+    @*i var GetContainer = Db.Assignments.Where(i => i.ContainerID == ContainerID && i.ContainerDetail.status == false && i.ContainerLoadingSatus == "Partial").Count();*@
+var getAssignCont = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckId && i.TruckEntry.status == false).Include(i => i.TruckEntry)/*.Include(i => i.ContainerDetail)*/.Count();
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add WayBill Number</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="TruckExit" role="form" method="post" enctype="multipart/form-data" asp-controller="ExitTruck" eval="CloseForm(data,$ajaxTarget,XHR)">
+
+            <div class="row">
+                @{
+                    if (getAssignCont > 0)
+                    {
+                        <div class="col-lg-12">
+                            <Label class="label label-primary" Text="">Enter Way Bill No</Label>
+                            <input asp-for="WayBillNo" type="text" class="form-control" />
+                            <span asp-validation-for="WayBillNo" class=" danger" style="color:red"></span>
+
+                        </div>
+                    }
+                }
+                <input asp-for="TruckEntryId" type="hidden" value="@TruckId" />
+
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Exit Date</Label>
+                    <input asp-for="DateExit" type="datetime-local" class="form-control" />
+                    <span asp-validation-for="DateExit" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+
+

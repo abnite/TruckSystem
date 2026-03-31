@@ -1,0 +1,180 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckInterchange
+@{
+    DateTime today = DateTime.UtcNow;
+    var newToday = today.ToString("yyyy-MM-dd hh:mm");
+
+   // var interchangeNo = datahelper.GenerateInterchange();
+
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+
+    int TruckEntryID= ViewBag.TruckEntryId;
+    string BL = ViewBag.BL;
+    string DO = ViewBag.DO;
+    string Agency = ViewBag.Agency;
+    string Goods = ViewBag.Goods;
+
+    DateTime dateNow = DateTime.UtcNow;
+
+    var getLocation = Db.Units.Where(i => i.UnitID == staff.Location).FirstOrDefault();
+    var getNoContainers = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckEntryID && i.IsDeleted==false).Count();
+
+    var getCountry = await Db.Country.Where(i => i.IsDeleted == false).ToListAsync();
+    var getTruckEntry = Db.TruckEntries.Where(i => i.TruckEntryId == TruckEntryID).FirstOrDefault();
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Interchange</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddInterchange" asp-route-Id="@TruckEntryID" role="form" method="post" enctype="multipart/form-data" asp-controller="ExitTruck" eval="CloseForm(data,$ajaxTarget,XHR)">
+        
+           
+            <div class="row">
+                
+               @{
+                   if (getLocation.EntryType == "Last Entry")
+                   {
+                       <div class="col-lg-12 hidden">
+                        <Label class="label label-primary" Text="">Interchange No</Label>
+                        <input asp-for="InterchangeNo" value="12345" type="hidden" required class="form-control" />
+                       </div>
+                   }
+                   else
+                   {
+                        <div class="col-lg-12 hidden">
+                        <Label class="label label-primary" Text="">Interchange No</Label>
+                        <input asp-for="InterchangeNo" value="123456" type="hidden" required class="form-control" />
+                        </div>
+                   }
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Destination</Label>
+                       <select asp-for="Destination" class="form-control" required="required">
+                           <option value="">Select Destination</option>
+                           @{
+                               foreach (var d in getCountry)
+                               {
+                                   <option value="@d.CountryName">@d.CountryName</option>
+                                   
+                               }
+                           }
+                       </select>
+                      
+                   </div>
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Back Truck No</Label>
+                       <input type="text" asp-for="TruckBackNo" class="form-control" placeholder="GT-345-19"/>
+                   </div>
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Driver's Phone No</Label>
+                       <input type="text" asp-for="DriversPhoneNo" class="form-control" placeholder="0200000000"/>
+                   </div>
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Agent Name</Label>
+                       <input type="text" asp-for="AgentName" class="form-control" placeholder="Kwame Tema"/>
+                   </div>
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Agent Phone</Label>
+                       <input type="text" asp-for="AgentPhoneNo" class="form-control" placeholder="0200000000"/>
+                   </div>
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Agent ID</Label>
+                       <input type="text" asp-for="AgentIDNo" class="form-control" placeholder="A00000"/>
+                   </div>
+                   
+
+                   if(getNoContainers>0)
+                   {
+                        <div class="col-lg-12" style="margin-top: 20px;">
+                            <Label class="label label-primary" Text="">Release Instruction</Label>
+                            <input type="hidden" asp-for="ReleaseInstruction" value="@getTruckEntry.LoadingType"/>
+                            <input type="text" readonly="readonly" class="form-control" value="@getTruckEntry.LoadingType"/>
+                          <!--  <select required class="form-control" asp-for="ReleaseInstruction">
+                                <option value="">Select Release Instruction</option>
+                                <option value="H/H">House to House</option>
+                                <option value="Stuffed">Stuffed</option>
+                            </select>-->
+                        </div>
+                        <!-- <div class="col-lg-12" style="margin-top: 20px;">
+                             <Label class="label label-primary" Text="">Container Conditioning</Label>
+                            
+                                 <select style="width: 100%" class="form-control select2" multiple  asp-for="ContainerCondition">
+                                     <option value="">Select Container Condition</option>
+                                     <option value="Sound">Sound</option>
+                                     <option value="Push in-out">Push in-out</option>
+                                     <option value="Broken Seal<">Broken Seal</option>
+                                     <option value="Bent Bar">Bent Bar</option>
+                                     <option value="Corner Casting">Corner Casting</option>
+                                     <option value="Hole">Hole</option>
+                                     <option value="Stain">Stain</option>
+                                 </select>
+                                 
+                        </div> -->
+                       <input type="hidden" asp-for="DO" class="form-control" value="@DO"/>
+                       <input type="hidden" asp-for="BL" class="form-control" value="@BL"/>
+                       <input type="hidden" asp-for="Agency" class="form-control" value="@Agency"/>
+                       <input type="hidden" asp-for="GoodsDescription" class="form-control" value="@Goods"/>
+                       
+                   }
+                   <div class="col-lg-6" style="margin-top: 20px;">
+                       <Label class="label label-primary" Text="">Exit Date</Label>
+                       <input type="Date" asp-for="ExitingDate" class="form-control" placeholder="10/12/2023"/>
+                   </div>
+                   
+                   @if (getTruckEntry.LoadingType == "H/H")
+                   {
+                       <div class="col-lg-6" style="margin-top: 20px;">
+                           <Label class="label label-primary" Text="">Seal No. </Label>
+                           <input type="text" asp-for="SealNo" class="form-control" placeholder="0001"/>
+                       </div>
+                       <div class="col-lg-6" style="margin-top: 20px;">
+                           <Label class="label label-primary" Text="">Shipping Line reference No. </Label>
+                           <input type="text" asp-for="ShippingLineReferenceNo" class="form-control" placeholder="#00000"/>
+                       </div>
+                   }
+                  
+               }
+               
+                <input asp-for="TruckEntryId" value="@TruckEntryID" type="hidden" />
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>
+

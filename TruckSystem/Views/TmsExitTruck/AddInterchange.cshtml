@@ -1,0 +1,270 @@
+@model TmsInterchange
+@{
+    var truckEntryId = ViewBag.TruckEntryId;
+    var loadingType = ViewBag.LoadingType;
+    var countries = ViewBag.Countries as List<Country> ?? new List<Country>();
+    var terminal = ViewBag.Terminal as List<Unit> ?? new List<Unit>();
+    var truckNo = ViewBag.TruckNo;
+    
+    // Convert lists to comma-separated strings for hidden fields
+    var blNumbers = ViewBag.BL;
+    var doNumbers =  ViewBag.DO;
+    var agencyNames =  ViewBag.Agency;
+    var goodsDescriptions =  ViewBag.Goods;
+    var VesselNames =  ViewBag.VesselName;
+    var ShippingLines =  ViewBag.ShippingLine;
+
+
+    string truckEntryIDNo = Convert.ToString(truckEntryId);
+    var getContainerSealNo = await Db.TmsContainerAssignments
+        .Where(i => i.TmsTruckEntryId == Guid.Parse(truckEntryIDNo))
+        .Select(i => i.SealNumber).ToListAsync();
+    var sealNumbers = string.Join(", ", getContainerSealNo);
+}
+
+<section class="content-header">
+    <h1>
+        Add Interchange
+        <small>Truck ID: @truckNo</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Interchange Details</h3>
+                </div>
+                
+                <form asp-action="AddInterchange" method="post" class="form-horizontal">
+                    <!-- Hidden Fields -->
+                    <input type="hidden" asp-for="TmsTruckEntryId" value="@truckEntryId" />
+                    <input type="hidden" asp-for="BLNo" value="@blNumbers" />
+                    <input type="hidden" asp-for="DONo" value="@doNumbers" />
+                    <input type="hidden" asp-for="Agency" value="@agencyNames" />
+                    <input type="hidden" asp-for="GoodDescription" value="@goodsDescriptions" />
+                    <input type="hidden" asp-for="VesselName" value="@VesselNames" />
+                    <input type="hidden" asp-for="ShippingLine" value="@ShippingLines" />
+                
+                    <!-- Auto-generated Interchange No -->
+                    <div class="form-group hidden">
+                        <label class="label label-primary">Interchange No</label>
+                        <input asp-for="InterchangeNo" value="123456" type="hidden" required class="form-control" />
+                    </div>
+
+                    <div class="box-body">
+                        <div class="row">
+                            <!-- Transfer Type Selection -->
+                            <div class="col-lg-6" style="margin-top: 20px;">
+                                <label class="label label-primary">Transfer Type</label>
+                                <select asp-for="TransferType" class="form-control" id="transferType" required>
+                                    <option value="">Select Transfer Type</option>
+                                    <option value="Internal">Internal Transfer</option>
+                                    <option value="Direct">Direct Transfer</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Destination Dropdown (for Internal Transfer) -->
+                            <div class="col-lg-6" style="margin-top: 20px;" id="terminalDestinationDiv">
+                                <label class="label label-primary">Destination Terminal</label>
+                                <select class="form-control" id="terminalDestination" name="TerminalDestination">
+                                    <option value="">Select Terminal</option>
+                                    @foreach (var location in terminal)
+                                    {
+                                        <option value="@location.UnitName">@location.UnitName</option>
+                                    }
+                                </select>
+                                <span class="text-danger field-validation-valid" data-valmsg-for="TerminalDestination" data-valmsg-replace="true"></span>
+                            </div>
+                            
+                            <!-- Custom Destination Input (for Direct Transfer) -->
+                            <div class="col-lg-6" style="margin-top: 20px; display: none;" id="customDestinationDiv">
+                                <label class="label label-primary">Client Destination</label>
+                                <input type="text" class="form-control" id="customDestination"
+                                       name="ClientDestination" placeholder="Enter client's destination address" />
+
+                                <span class="text-danger field-validation-valid" data-valmsg-for="ClientDestination" data-valmsg-replace="true"></span>
+                            </div>
+
+                            <!-- Hidden field that will hold the actual value -->
+                            <input type="hidden" asp-for="Destination" id="finalDestination" />
+                            
+                            <!-- Truck Back No -->
+                            <div class="col-lg-6" style="margin-top: 20px;">
+                                <label class="label label-primary">Back Truck No</label>
+                                <input type="text" asp-for="TruckBackNo" class="form-control" value="@truckNo" placeholder="GT-345-19" />
+                            </div>
+                            
+                            <!-- Driver's Phone -->
+                            <div class="col-lg-6" style="margin-top: 20px;">
+                                <label class="label label-primary">Driver's Phone No</label>
+                                <input type="text" asp-for="DriverNo" class="form-control" placeholder="0200000000" />
+                            </div>
+                            
+                            <!-- Agent Fields (shown only for Direct Transfer) -->
+                            <div class="col-lg-6" style="margin-top: 20px; display: none;" id="agentNameDiv">
+                                <label class="label label-primary">Agent Name</label>
+                                <input type="text" asp-for="AgentName" class="form-control" id="agentName" placeholder="Kwame Tema" />
+                            </div>
+                            
+                            <div class="col-lg-6" style="margin-top: 20px; display: none;" id="agentPhoneDiv">
+                                <label class="label label-primary">Agent Phone</label>
+                                <input type="text" asp-for="AgentPhoneNo" class="form-control" id="agentPhone" placeholder="0200000000" />
+                            </div>
+                            
+                            <div class="col-lg-6" style="margin-top: 20px; display: none;" id="agentIdDiv">
+                                <label class="label label-primary">Agent ID</label>
+                                <input type="text" asp-for="AgentId" class="form-control" id="agentId" placeholder="A00000" />
+                            </div>
+                            
+                            <!-- Release Instruction (readonly) -->
+                            <div class="col-lg-12" style="margin-top: 20px;">
+                                <label class="label label-primary">Release Instruction</label>
+                                <input type="text" readonly class="form-control" value="H/H" />
+                            </div>
+                            
+                            <!-- Exit Date -->
+                            <div class="col-lg-6" style="margin-top: 20px;">
+                                <label class="label label-primary">Exit Date</label>
+                                <input type="date" asp-for="FinalDate" class="form-control" />
+                            </div>
+                            
+                            <!-- Conditional Fields for H/H Loading -->
+                          
+                                <div class="col-lg-6" style="margin-top: 20px;">
+                                    <label class="label label-primary">Seal No.</label>
+                                    <input type="text" readonly="readonly" required="required" asp-for="SealNumber" class="form-control" value="@sealNumbers" placeholder="0001" />
+                                    <span asp-validation-for="SealNumber"></span>
+                                </div>
+                                <div class="col-lg-6" style="margin-top: 20px;">
+                                    <label class="label label-primary">Shipping Line reference No.</label>
+                                    <input type="text" asp-for="ShippingLineReferenceNo" class="form-control" placeholder="#00000" />
+                                </div>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <a asp-action="Index" class="btn btn-default">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Save Interchange
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Handle transfer type change
+            $('#transferType').change(function() {
+                var transferType = $(this).val();
+                
+                if (transferType === 'Internal') {
+                    // Show terminal destination, hide custom destination
+                    $('#terminalDestinationDiv').show();
+                    $('#customDestinationDiv').hide();
+                    $('#terminalDestination').prop('required', true);
+                    $('#customDestination').prop('required', false);
+                   $('#customDestination').val(''); // Clear custom destination
+                    $('[data-valmsg-for="ClientDestination"]').text('');
+                    // Copy terminal value to final destination
+                    $('#finalDestination').val($('#terminalDestination').val());
+                    
+                    // Hide agent fields and remove required
+                    $('#agentNameDiv').hide();
+                    $('#agentPhoneDiv').hide();
+                    $('#agentIdDiv').hide();
+                    $('#agentName').prop('required', false);
+                    $('#agentPhone').prop('required', false);
+                    $('#agentId').prop('required', false);
+                    $('#agentName').val('');
+                    $('#agentPhone').val('');
+                    $('#agentId').val('');
+                } else if (transferType === 'Direct') {
+                    // Hide terminal destination, show custom destination
+                    $('#terminalDestinationDiv').hide();
+                    $('#customDestinationDiv').show();
+                    $('#terminalDestination').prop('required', false);
+                    $('#customDestination').prop('required', true);
+                    $('#terminalDestination').val(''); // Clear terminal selection
+                    $('[data-valmsg-for="TerminalDestination"]').text('');
+                    // Copy client value to final destination
+                    $('#finalDestination').val($('#customDestination').val());
+                    
+                    // Show agent fields and make required
+                    $('#agentNameDiv').show();
+                    $('#agentPhoneDiv').show();
+                    $('#agentIdDiv').show();
+                    $('#agentName').prop('required', true);
+                    $('#agentPhone').prop('required', true);
+                    $('#agentId').prop('required', true);
+                } else {
+                    // Hide all conditional fields
+                    $('#terminalDestinationDiv').hide();
+                    $('#customDestinationDiv').hide();
+                    $('#terminalDestination').prop('required', false);
+                    $('#customDestination').prop('required', false);
+                    
+                    $('#agentNameDiv').hide();
+                    $('#agentPhoneDiv').hide();
+                    $('#agentIdDiv').hide();
+                    $('#agentName').prop('required', false);
+                    $('#agentPhone').prop('required', false);
+                    $('#agentId').prop('required', false);
+                }
+
+                // Revalidate the form
+                $('form').validate().form();
+            });
+
+            // Update the hidden field when either destination changes
+            $('#terminalDestination, #customDestination').on('input change', function() {
+                var transferType = $('#transferType').val();
+                if (transferType === 'Internal') {
+                    $('#finalDestination').val($('#terminalDestination').val());
+                }
+                else if (transferType === 'Direct') {
+                    $('#finalDestination').val($('#customDestination').val());
+                }
+            });
+
+            // Initialize form validation
+            $('form').validate({
+                ignore: ":hidden:not(#finalDestination)", // Validate hidden final destination
+                errorPlacement: function(error, element) {
+                    if (element.attr("name") === "TerminalDestination" ||
+                        element.attr("name") === "ClientDestination") {
+                        error.insertAfter(element);
+                    } else {
+                        error.insertAfter(element);
+                    }
+                },
+                submitHandler: function(form) {
+                    // Final validation before submit
+                    var transferType = $('#transferType').val();
+                    if (transferType === 'Internal' && !$('#terminalDestination').val()) {
+                        $('[data-valmsg-for="TerminalDestination"]').text('Please select a terminal');
+                        return false;
+                    }
+                    if (transferType === 'Direct' && !$('#customDestination').val()) {
+                        $('[data-valmsg-for="ClientDestination"]').text('Please enter client destination');
+                        return false;
+                    }
+                    form.submit();
+                }
+            });
+            
+            // Trigger change event on page load if value is already selected
+            if ($('#transferType').val()) {
+                $('#transferType').trigger('change');
+            }
+        });
+    </script>
+}

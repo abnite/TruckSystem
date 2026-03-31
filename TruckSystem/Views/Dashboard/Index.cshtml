@@ -1,0 +1,271 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+
+    var GetTrucksDevan = Db.TruckEntries.Where(i => i.IsDeleted == false && i.UnitID==1).Count();
+    var GetTrucksPark = Db.TruckEntries.Where(i => i.IsDeleted == false && i.UnitID == 2).Count();
+    var getAssignedContinersFull = Db.ContainerAssignments.Where(i => i.ContainerLoadingSatus == "Full" && i.IsDeleted==false).Count();
+    var getAssignedContinersPartial = Db.ContainerAssignments.Where(i => i.ContainerLoadingSatus == "Partial" && i.IsDeleted == false).Select(i=>i.ContainerID).Distinct().Count();
+
+    var containerAssign = getAssignedContinersFull + getAssignedContinersPartial;
+
+    var GetTrucksAvailable = Db.TruckEntries.Where(i => i.status == false && i.UnitID == 1 && i.IsDeleted == false).Count();
+    var GetTrucksAvailableCarPark = Db.TruckEntries.Where(i => i.status == false && i.UnitID == 2 && i.IsDeleted == false).Count();
+    int Truckspercent = 0;
+    if (GetTrucksDevan > 0)
+    {
+        Truckspercent = (GetTrucksAvailable * 100) / GetTrucksDevan;
+    }
+
+
+    var GetContainerAssignment = Db.Assignments.Where(i => i.IsDeleted == false).Count();
+    var getAvailableContainer = Db.ContainerDetails/*.Where(i => i.UnitID == staff.Location && i.status == false)*/.Count();
+
+
+    int ContainerPercentage = 0;
+    if (getAvailableContainer > 0)
+    {
+        ContainerPercentage = (getAvailableContainer * 100) / GetContainerAssignment;
+    }
+
+    var getUnarrivedTrucks = Db.ExitTrucks.Where(i => i.TruckEntry.Arrive != "Yes" && i.TruckEntry.Unit.EntryType == "First Entry" && i.TruckEntry.status == true && i.ReleaseInstruction == "Stuffed").Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry).Include(i => i.CreatedBy).OrderByDescending(i => i.DateExit).Count();
+
+    //var Issues = Db.Problems.Where(i => i.UnitID == staff.UnitID).Count();
+    //var IssuesPending = Db.Problems.Where(i => i.Status == false && i.UnitID == staff.UnitID).Count();
+    //int IssuePercent = 0;
+    //if (Issues > 0)
+    //{
+    //    IssuePercent = (IssuesPending * 100) / Issues;
+    //}
+
+
+    //var Request = Db.Requests.Where(i => i.RequestFrom == staff.UnitID).Count();
+    //var RequestPending = Db.Requests.Where(i => i.status == "Pending" && i.RequestFrom == staff.UnitID).Count();
+    //int RequestPercent = 0;
+    //if (Request > 0)
+    //{
+    //    RequestPercent = (RequestPending * 100) / Request;
+    //}
+
+
+    //if (User.IsInRole("Super Admin"))
+    //{
+    //    GetAssets = Db.Assets.Count();
+    //    GetAssetsAvailable = Db.Assets.Where(i => i.Status == "Available").Count();
+
+    //    if (GetAssets > 0)
+    //    {
+    //        Assetpercent = (GetAssetsAvailable * 100) / GetAssets;
+    //    }
+    //    consumables = Db.Consumables.Where(i => i.IsDeleted == false).Sum(i => i.quantity);
+    //    consumablesAssign = Db.ConsumableAssignments.Sum(i => i.quantity);
+    //    consumablesAvailable = Convert.ToInt32(consumablesAssign) + Convert.ToInt32(consumables);
+
+    //    if (consumablesAvailable > 0)
+    //    {
+    //        ConsumablePercentage = (consumables * 100) / consumablesAvailable;
+    //    }
+    //    Issues = Db.Problems.Count();
+    //    IssuesPending = Db.Problems.Where(i => i.Status == false).Count();
+    //    if (Issues > 0)
+    //    {
+    //        IssuePercent = (IssuesPending * 100) / Issues;
+    //    }
+
+    //    Request = Db.Requests.Count();
+    //    RequestPending = Db.Requests.Where(i => i.status == "Pending").Count();
+    //    if (Request > 0)
+    //    {
+    //        RequestPercent = (RequestPending * 100) / Request;
+    //    }
+
+    //}
+}
+
+<!-- Content Header (Page header) -->
+<section class="content-header">
+    <h1>
+        Dashboard
+        <small>Charts</small>
+    </h1>
+
+</section>
+<!-- Main content -->
+<section class="content">
+
+    <div class="row">
+        <div class="col-md-3 col-sm-6 col-xs-12">
+            <div class="info-box bg-yellow">
+                <span class="info-box-icon"><i class="ion ion-android-bus"></i></span>
+
+                <div class="info-box-content">
+                    <span class="info-box-text">Overall Truck Traffic (Devanning)</span>
+                    <span class="info-box-number">@GetTrucksDevan </span>
+
+                    <div class="progress">
+                        <div class="progress-bar" style="width: @Truckspercent.ToString()%"></div>
+                    </div>
+                    <span class="progress-description">
+                        @GetTrucksAvailable currently at Devanning
+                    </span>
+                </div>
+                <!-- /.info-box-content -->
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 col-xs-12">
+            <div class="info-box bg-green">
+                <span class="info-box-icon"><i class="ion ion-android-archive"></i></span>
+
+                <div class="info-box-content">
+                    <span class="info-box-text">Overall Truck Traffic (Truck Park)</span>
+                    <span class="info-box-number">@GetTrucksPark</span>
+
+                    <div class="progress">
+                        <div class="progress-bar" style="width:@ContainerPercentage.ToString()%"></div>
+                    </div>
+                    <span class="progress-description">
+                        @GetTrucksAvailableCarPark currently at Truck Park
+                    </span>
+                </div>
+                <!-- /.info-box-content -->
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 col-xs-12">
+            <div class="info-box bg-red">
+                <span class="info-box-icon"><i class="ion  ion-help"></i></span>
+
+                <div class="info-box-content">
+                    <span class="info-box-text">Exited Trucks from Davanning</span>
+                    <span class="info-box-number">@getUnarrivedTrucks</span>
+
+                    <div class="progress">
+                        <div class="progress-bar" style="width: %"></div>
+                    </div>
+                    <span class="progress-description">
+                        @getUnarrivedTrucks Unarrived Trucks at Truck Park
+                    </span>
+                </div>
+                <!-- /.info-box-content -->
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 col-xs-12">
+            <div class="info-box bg-aqua">
+                <span class="info-box-icon"><i class="ion-ios-star-half"></i></span>
+
+                <div class="info-box-content">
+                    <span class="info-box-text">Containers Assigned</span>
+                    <span class="info-box-number">@containerAssign</span>
+
+                    <div class="progress">
+                        <div class="progress-bar" style="width: %"></div>
+                    </div>
+                    <span class="progress-description">
+                       
+                    </span>
+                </div>
+                <!-- /.info-box-content -->
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="col-md-12">
+                <form asp-action="UnitDashboard" role="form" method="post" enctype="multipart/form-data" asp-controller="Dashboard" eval="CloseForm(data,$ajaxTarget,XHR)">
+
+                    <label class="label label-primary">Enter Year</label>
+
+                    <div class="col-md-6 input-group">
+                        <input type="number" min="2020" max="2999" value="2020" class="form-control" />
+
+                        <span class="input-group-btn">
+                            <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                        </span>
+
+                    </div>
+                    <span style="color:red"></span>
+
+
+
+
+                </form>
+            </div>
+        }
+
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Number of Truck Entry to the Terminal</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <div class="box-body">
+                    <p class="text-center">
+                        <strong>For the Year @DateTime.Now.Year</strong>
+                    </p>
+                    <div class="chart">
+                        <canvas id="areaChart" style="height:350px"></canvas>
+                    </div>
+                </div>
+                <!-- /.box-body -->
+            </div>
+        </div>
+
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-success">
+                <div class="box-header with-border">
+                    <h3 class="box-title">No of Unstuffed to Trucks in the Terminal</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <p class="text-center">
+                        <strong>For the Year @DateTime.Now.Year</strong>
+                    </p>
+                    <div class="chart">
+                        <canvas id="UnstuffedContainers" style="height:350px"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+
+   
+</section>
+<!-- /.content -->
+
+
+<div class="control-sidebar-bg"></div>
+@section Scripts{
+    <!-- ChartJS -->
+    <script src="~/bower_components/chart.js/Chart.js"></script>
+    <script src="~/ChartScript/IssueChart.js" type="text/javascript"></script>
+    <script src="~/ChartScript/barChart.js" type="text/javascript"></script>
+    <script src="~/ChartScript/AvailableAssetChart.js" type="text/javascript"></script>
+    <script src="~/ChartScript/AvailableConsumableChart.js" type="text/javascript"></script>
+    <script src="~/ChartScript/UnstuffedContainersChart.js" type="text/javascript"></script>
+    <script src="~/ChartScript/TruckEntryChart.js" type="text/javascript"></script>
+
+
+
+}

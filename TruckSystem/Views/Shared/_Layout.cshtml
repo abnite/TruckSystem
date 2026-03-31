@@ -1,0 +1,475 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@inject SignInManager<ApplicationUser> SignInManager;
+@{
+    var getTrucks = await Db.ExitTrucks.Where(i => i.TruckEntry.Arrive != "Yes" && i.TruckEntry.Unit.EntryType == "First Entry" && i.TruckEntry.status == true && i.ReleaseInstruction == "Stuffed").Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry).Include(i => i.CreatedBy).OrderByDescending(i => i.DateExit).CountAsync();
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>@ViewData["Title"] - Container Truck Tracking</title>
+    <title></title>
+    <!-- Tell the browser to be responsive to screen width -->
+    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+    <environment include="Development,Production">
+        <!-- Bootstrap 3.3.7 -->
+        <link rel="stylesheet" href="~/bower_components/bootstrap/dist/css/bootstrap.min.css" integrity="">
+        <!-- Font Awesome -->
+        <link rel="stylesheet" href="~/bower_components/font-awesome/css/font-awesome.min.css" integrity="">
+        <!-- DataTables -->
+        <link rel="stylesheet" href="~/bower_components/datatables.net-bs/css/dataTables.bootstrap.css" integrity="">
+        <!-- Ionicons -->
+        <link rel="stylesheet" href="~/bower_components/Ionicons/css/ionicons.min.css" integrity="">
+        <!-- Select2 -->
+        <link rel="stylesheet" href="~/bower_components/select2/dist/css/select2.min.css" integrity="">
+        <!-- Theme style -->
+        @*<link rel="stylesheet" href="~/dist/css/AdminLTE.min.css" integrity="">*@
+        <link rel="stylesheet" href="~/dist/css/AdminLTE.css" integrity="">
+        <!-- AdminLTE Skins. Choose a skin from the css/skins
+        folder instead of downloading all of them to reduce the load. -->
+        <link rel="stylesheet" href="~/dist/css/skins/_all-skins.min.css">
+        <!-- Morris chart -->
+        <link rel="stylesheet" href="~/bower_components/morris.js/morris.css" integrity="">
+        <!-- jvectormap -->
+        <link rel="stylesheet" href="~/bower_components/jvectormap/jquery-jvectormap.css" integrity="">
+        <!-- Date Picker -->
+        <link rel="stylesheet" href="~/bower_components/bootstrap-datepicker/dist/css/bootstrap-datepicker.min.css" integrity="">
+        <!-- Daterange picker -->
+        <link rel="stylesheet" href="~/bower_components/bootstrap-daterangepicker/daterangepicker.css" integrity="">
+        <!-- bootstrap wysihtml5 - text editor -->
+        <link rel="stylesheet" href="~/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.min.css" integrity="">
+
+        <link rel="stylesheet" type="text/css" href="~/bower_components/bootstrap-datepicker/dist/css/bootstrap-datepicker.css" />
+
+        <!--<link rel="stylesheet" type="text/css" href="~/bower_components/bootstrap/latest/css/bootstrap.css" />-->
+
+        <!-- Google Font -->
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic" integrity="">
+        <link rel="stylesheet" type="text/css" href="~/css/printStyle.css" />
+
+    </environment>
+    @*<environment exclude="Development">
+            <link rel="stylesheet" href="https://ajax.aspnetcdn.com/ajax/bootstrap/3.3.7/css/bootstrap.min.css"
+                  asp-fallback-href="~/lib/bootstrap/dist/css/bootstrap.min.css"
+                  asp-fallback-test-class="sr-only" asp-fallback-test-property="position" asp-fallback-test-value="absolute" />
+            <link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" />
+        </environment>*@
+
+
+</head>
+<body class="hold-transition skin-blue sidebar-mini">
+
+    <div class="wrapper">
+
+        <header class="main-header">
+            <!-- Logo -->
+            <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="logo">
+                <!-- mini logo for sidebar mini 50x50 pixels -->
+                <span class="logo-mini"><b>GP</b>HA</span>
+                <!-- logo for regular state and mobile devices -->
+                <span class="logo-lg"><b>CTT System</b></span>
+            </a>
+            <!-- Header Navbar: style can be found in header.less -->
+            <nav class="navbar navbar-static-top">
+                <!-- Sidebar toggle button-->
+                <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
+                    <span class="sr-only">Toggle navigation</span>
+                </a>
+
+                <div class="navbar-custom-menu">
+                    <ul class="nav navbar-nav">
+                        <li>
+                            <a asp-area="" asp-controller="History" asp-action="WayBillNoSearch" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent"> <i class="fa fa-search"></i> WayBill History</a>
+
+                        </li>
+
+                        <!-- Notifications: style can be found in dropdown.less -->
+                        <li class="dropdown notifications-menu">
+                            <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                                <i class="fa fa-bell-o"></i>
+
+                                <span class="label label-warning">@getTrucks </span>
+
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li class="header">You have @getTrucks notification(s)</li>
+                                <li>
+                                    <!-- inner menu: contains the actual data -->
+                                    <ul class="menu">
+
+                                        <li>
+                                            <a asp-action="UnarrivedTruck" asp-controller="Report">
+                                                <i class="fa fa-warning text-aqua"></i>UnArrived Trucks (@getTrucks)
+                                            </a>
+                                        </li>
+
+
+                                    </ul>
+                                </li>
+                                @*<li class="footer"><a href="#">View all</a></li>*@
+                            </ul>
+                        </li>
+
+                        <!-- User Account: style can be found in dropdown.less -->
+                        <li class="dropdown user user-menu">
+                            <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                                <img src="~/dist/img/avatar.png" class="user-image" alt="User Image">
+                                <span class="hidden-xs">
+                                    @{
+                                        if (SignInManager.IsSignedIn(User))
+                                        {
+                                            var userName = User.Identity.Name;
+                                            var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+                                            var getUnit = Db.Units.Where(i => i.UnitID == staff.Location).FirstOrDefault();
+                                            <Label runat="server" ID="lbusername"> @staff.FirstName @staff.LastName @*( @getUnit.UnitName )*@</Label>
+                                        }
+                                    }
+
+
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <!-- User image -->
+                                <li class="user-header">
+                                    <img src="~/dist/img/avatar.png" class="img-circle" alt="User Image">
+                                </li>
+                                <!-- Menu Body -->
+                                <!-- Menu Footer-->
+                                <li class="user-footer">
+                                    <div class="pull-left">
+
+                                        @*<a href="#" class="btn btn-default btn-fla btn-sm" data-toggle="modal" data-target="#myModal"><i class="fa fa-gear fa-fw"></i>Change password</a>*@
+                                        <a title=" Add New Asset" asp-action="ChangePassword" asp-controller="Account" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                            <i class="fa fa-gear fa-fw"></i> Change Password
+                                        </a>
+                                    </div>
+                                    <div class="pull-right">
+                                        @if (SignInManager.IsSignedIn(User))
+                                        {
+                                            <form method="post" asp-action="logout" asp-controller="Account">
+                                                <button type="submit" class="fa fa-sign-out btn btn-primary btn-flat">Logout</button>
+
+                                            </form>
+
+                                        }
+
+                                    </div>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </header>
+        <aside class="main-sidebar">
+            <!-- sidebar: style can be found in sidebar.less -->
+            <section class="sidebar">
+                <!-- Sidebar user panel -->
+                <div class="user-panel">
+                    <div class="pull-left image">
+                        <img src="~/dist/img/avatar.png" class="img-circle" alt="User Image" />
+                    </div>
+                    <div class="pull-left info">
+                        <p>
+                            @*@{
+                                    if (SignInManager.IsSignedIn(User))
+                                    {
+                                        var userName = User.Identity.Name;
+                                        var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+                                        var getUnit = Db.Staffs.Where(i => i.StaffNo == staff.UserName).Include(i => i.Unit).FirstOrDefault();
+
+                                        <Label runat="server" ID="lbusername"> @staff.FirstName (@getUnit.Unit.UnitName)</Label>
+
+                                    }
+                                }*@
+
+                            <asp:Label runat="server" ID="lbuserDetails2"></asp:Label>
+                        </p>
+                        <a href="#"><i class="fa fa-circle text-success"></i>Online</a>
+                    </div>
+                </div>
+
+                <!-- sidebar menu: : style can be found in sidebar.less -->
+                @Html.Partial("_MainMenu")
+            </section>
+            <!-- /.sidebar -->
+        </aside>
+
+        <!-- Password Model -->
+
+
+        <div class="modal fade row box box-primary" id="myModal" role="dialog" data-backdrop="static" data-keyboard="false">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                        <h4 class="modal-title">Change Password</h4>
+                    </div>
+                    <div class="modal-body row" style="margin-left: 30px;">
+
+
+                        <div class="row col-lg-12 col-xs-12" style="margin-top: 10px">
+                            <asp:Label runat="server" ID="lbOldPassword" CssClass="label label-primary">Old Password</asp:Label>
+                            <asp:TextBox runat="server" ID="txtOldPass" TextMode="Password" CssClass="form-control" placeholder="Old Password." />
+
+                        </div>
+                        <div class="row col-lg-12 col-xs-12" style="margin-top: 10px">
+                            <asp:Label runat="server" ID="Label1" CssClass="label label-primary">New Password</asp:Label>
+                            <asp:TextBox runat="server" ID="txtNewPass" TextMode="Password" CssClass="form-control" placeholder="New Password." />
+
+                        </div>
+                        <div class="row col-lg-12 col-xs-12" style="margin-top: 10px">
+                            <asp:Label runat="server" ID="Label2" CssClass="label label-primary">Confirm New Password</asp:Label>
+                            <asp:TextBox runat="server" ID="txtConfirmNewPass" TextMode="Password" CssClass="form-control" placeholder="Confirm New Password." />
+
+                        </div>
+                        <div class="row col-lg-12 col-xs-12">
+                            <asp:LinkButton runat="server" ID="btnChange" CssClass="btn btn-success">Change Password</asp:LinkButton>
+                            <asp:LinkButton runat="server" ID="btnCancel" CssClass="btn btn-danger">Cancel</asp:LinkButton>
+                        </div>
+
+
+                        <asp:Label ID="lbltxt" runat="server"></asp:Label>
+
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- End Password Model -->
+        <!-- Content Wrapper. Contains page content -->
+        <div class="content-wrapper">
+            <section class="content-header">
+
+                @{
+                    @*if (string.IsNullOrEmpty(ViewBag.Exist))
+                        {
+                            <div class="alert alert-danger alert-dismissible" style="margin:10px">
+                                <button class="close" aria-hidden="true" type="button" data-dismiss="alert">×</button>
+                                <Center>
+                                    <i class="icon fa fa-check"></i> @ViewBag.Exist
+                                </Center>
+
+                            </div>
+                        }*@
+
+
+                    if (TempData.Peek("Message") != null)
+                    {
+                        <div class="alert alert-success alert-dismissible" id="DIVHide" style="margin:10px">
+                            <button class="close" aria-hidden="true" type="button" data-dismiss="alert">×</button>
+                            <Center><i class="icon fa fa-check"></i>   @TempData["Message"]</Center>
+
+                        </div>
+                    }
+                    if (TempData.Peek("SuccessMessage") != null)
+                    {
+                        <div class="alert alert-success alert-dismissible" id="DIVHide" style="margin:10px">
+                            <button class="close" aria-hidden="true" type="button" data-dismiss="alert">×</button>
+                            <Center><i class="icon fa fa-check"></i>   @TempData["Message"]</Center>
+
+                        </div>
+                    }
+                    if (TempData.Peek("ErrorMessage") != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible" id="DIVHide" style="margin:10px">
+                            <button class="close" aria-hidden="true" type="button" data-dismiss="alert">×</button>
+                            <Center><i class="icon fa fa-check"></i>   @Html.Raw(TempData["ErrorMessage"])</Center>
+
+                        </div>
+                    }
+                }
+            </section>
+
+            <!-- Content Header (Page header) -->
+
+            @RenderBody()
+
+
+            <!-- /.content -->
+        </div>
+        <div class="modal fade" id="globalModal" role="dialog">
+            <div class="modal-dialog">
+                <div class="modal-content" id="globalModalContent">
+
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+                    </div>
+                </div>
+                <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+        </div>
+        <!-- /.content-wrapper -->
+        <footer class="main-footer">
+            <div class="pull-right hidden-xs">
+                <b>Version</b> 1.0
+            </div>
+            <strong>Copyright &copy; 2020 GPHA Truck System</strong> All rights reserved.
+        </footer>
+
+
+        <div class="control-sidebar-bg"></div>
+    </div>
+    <!-- ./wrapper -->
+    <!-- jQuery 3 -->
+    <script src="~/bower_components/jquery/dist/jquery.min.js" integrity=""></script>
+    <!-- jQuery UI 1.11.4 -->
+    <script src="~/bower_components/jquery-ui/jquery-ui.min.js" integrity=""></script>
+    <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
+    <script>$.widget.bridge('uibutton', $.ui.button);</script>
+    <!-- Bootstrap 3.3.7 -->
+    <script src="~/bower_components/bootstrap/dist/js/bootstrap.min.js" integrity=""></script>
+    <!-- Select2 -->
+    <script src="../../bower_components/select2/dist/js/select2.full.min.js" integrity=""></script>
+    <!-- DataTables -->
+    <script src="~/bower_components/datatables.net/js/jquery.dataTables.min.js" integrity=""></script>
+    <script src="~/bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js" integrity=""></script>
+
+    <script src="~/jdatatable/buttons.html5.js"></script>
+    <script src="~/jdatatable/buttons.print.js"></script>
+    <script src="~/jdatatable/dataTables.buttons.js"></script>
+
+    <!-- Morris.js charts -->
+    <script src="~/bower_components/raphael/raphael.min.js" integrity=""></script>
+    <script src="~/bower_components/morris.js/morris.min.js" integrity=""></script>
+    <!-- Sparkline -->
+    <script src="~/bower_components/jquery-sparkline/dist/jquery.sparkline.min.js" integrity=""></script>
+    <!-- jvectormap -->
+    <script src="~/plugins/jvectormap/jquery-jvectormap-1.2.2.min.js" integrity=""></script>
+    <script src="~/plugins/jvectormap/jquery-jvectormap-world-mill-en.js" integrity=""></script>
+    <!-- jQuery Knob Chart -->
+    <script src="~/bower_components/jquery-knob/dist/jquery.knob.min.js" integrity=""></script>
+    <!-- daterangepicker -->
+    <script src="~/bower_components/moment/min/moment.min.js"></script>
+    <script src="~/bower_components/bootstrap-daterangepicker/daterangepicker.js" integrity=""></script>
+    <!-- datepicker -->
+    <script src="~/bower_components/bootstrap-datepicker/dist/js/bootstrap-datepicker.min.js" integrity=""></script>
+    <!-- Bootstrap WYSIHTML5 -->
+    <script src="~/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js" integrity=""></script>
+    <!-- Slimscroll -->
+    <script src="~/bower_components/jquery-slimscroll/jquery.slimscroll.min.js" integrity=""></script>
+    <!-- FastClick -->
+    <script src="~/bower_components/fastclick/lib/fastclick.js" integrity=""></script>
+
+    <!-- AdminLTE App -->
+    <script src="~/dist/js/adminlte.min.js" integrity=""></script>
+    <!-- AdminLTE dashboard demo (This is only for demo purposes) 
+    <script src="~/dist/js/pages/dashboard.js" integrity=""></script>-->
+    <!-- AdminLTE for demo purposes -->
+    <script src="~/dist/js/demo.js" integrity=""></script>
+    @*<script src="~/lib/jquery-validation/dist/jquery.validate.min.js" integrity=""></script>*@
+    <script src="~/jdatatable/buttons.html5.js"></script>
+    <script src="~/jdatatable/buttons.print.js"></script>
+    <script src="~/jdatatable/dataTables.buttons.js"></script>
+
+    <script src="~/js/signalr.js"></script>
+    <!-- CK Editor 
+    <script src="~/bower_components/ckeditor/ckeditor.js" integrity=""></script>-->
+    <!--<script src="~/js/jquery.canvasjs.min.js" integrity=""></script>-->
+    <script type="text/javascript" src="~/bower_components/moment/moment.js"></script>
+    <script type="text/javascript">
+function showModal() {
+            $('#myModal').modal('show');
+        }
+        $(document).ready(function () {
+            // codes works on all bootstrap modal windows in application
+            $('.modal').on('hidden.bs.modal', function (e) {
+                $(this).removeData();
+            });
+
+        });
+
+        $(document).ready(function () {
+            setTimeout(function () {
+                $('#DIVHide').hide();
+            }, 5 * 2000); //hides after 5 seconds
+        });
+
+
+        //Date picker
+        $('#datepicker').datepicker({
+            autoclose: true
+        })</script>
+
+    <script>
+$(function showModal() {
+            $('#myDataTable1').DataTable({
+                'paging': true,
+                'lengthChange': true,
+                'searching': true,
+                'ordering': true,
+                'info': true,
+                'autoWidth': true,
+                dom: 'lBfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'pdf', 'print'
+                ]
+            })
+            $('#myDataTable3').DataTable({
+                'paging': true,
+                'lengthChange': true,
+                'searching': true,
+                'ordering': true,
+                'info': true,
+                'autoWidth': true,
+                dom: 'lBfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'pdf', 'print'
+                ]
+            })
+            $('#myDataTable4').DataTable({
+                'paging': true,
+                'lengthChange': true,
+                'searching': true,
+                'ordering': true,
+                'info': true,
+                'autoWidth': true,
+                dom: 'lBfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'pdf', 'print'
+                ]
+            })
+            $('#myDataTable5').DataTable({
+                'paging': true,
+                'lengthChange': true,
+                'searching': true,
+                'ordering': true,
+                'info': true,
+                'autoWidth': true,
+                dom: 'lBfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'pdf', 'print'
+                ]
+            })
+            $('#myDataTable2').DataTable({
+                'paging': true,
+                'lengthChange': true,
+                'searching': true,
+                'ordering': true,
+                'info': true,
+                'autoWidth': true,
+                dom: 'lBfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'pdf', 'print'
+                ]
+            })
+
+        })</script>
+
+    <script>
+$(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })</script>
+
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,103 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model TruckSystem.ApplicationClass.PaginatedList<TruckSystem.ViewModels.TmsReportsViewModels.TmsTransitTruckViewModel>
+
+@{
+    ViewBag.Title = "Trucks in Transit";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck-moving"></i> Trucks in Transit
+        <small>From your terminal to destination</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-warning">
+                <div class="box-header">
+                    <h3 class="box-title">Current Transits</h3>
+                    <div class="box-tools">
+                        <form asp-action="TmsTrucksInTransit" method="get" class="input-group input-group-sm" style="width: 250px;">
+                            <input type="text" name="searchString" class="form-control pull-right" placeholder="Search..." value="@ViewData["CurrentFilter"]">
+                            <div class="input-group-btn">
+                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
+                                <a asp-action="TmsTrucksInTransit" class="btn btn-default"><i class="fa fa-refresh"></i></a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="box-body">
+                    @if (!Model.Any())
+                    {
+                        <div class="alert alert-info">
+                            <h4><i class="icon fa fa-info"></i> No trucks in transit!</h4>
+                            All trucks have reached their destinations.
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Truck No</th>
+                                    <th>Driver</th>
+                                    <th>Interchange No</th>
+                                    <th>Departure Time</th>
+                                    <th>From Terminal</th>
+                                    <th>To Terminal</th>
+                                    <th>Transit Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td>@item.TruckNo</td>
+                                        <td>@item.DriverName</td>
+                                        <td>@item.InterchangeNo</td>
+                                        <td>@item.DepartureTime.ToString("g")</td>
+                                        <td>@item.DepartureTerminal</td>
+                                        <td>@item.DestinationTerminal</td>
+                                        <td>@item.TransitTime.TotalHours.ToString("0.##") H</td>
+                                        <td>
+                                            <span class="label label-warning">In Transit</span>
+                                            <a href="@Url.Action("CheckArrivalStatus", new { interchangeNo = item.InterchangeNo })" 
+                                               class="btn btn-xs btn-info pull-right">
+                                                <i class="fa fa-search"></i> Check
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+                <div class="box-footer clearfix">
+                    <div class="pagination-container text-right">
+                        <ul class="pagination pagination-sm no-margin">
+                            <li class="@(Model.HasPreviousPage ? "" : "disabled")">
+                                <a asp-action="TmsTrucksInTransit" asp-route-pageNumber="@(Model.PageIndex - 1)">&laquo;</a>
+                            </li>
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="@(i == Model.PageIndex ? "active" : "")">
+                                    <a asp-action="TmsTrucksInTransit" asp-route-pageNumber="@i">@i</a>
+                                </li>
+                            }
+                            <li class="@(Model.HasNextPage ? "" : "disabled")">
+                                <a asp-action="TmsTrucksInTransit" asp-route-pageNumber="@(Model.PageIndex + 1)">&raquo;</a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="pull-left mt-2">
+                        Showing @Model.FirstItemOnPage to @Model.LastItemOnPage of @Model.TotalItems entries
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,158 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>netcoreapp2.1</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Migrations\20201105112016_createpaymentDetail.cs" />
+    <Compile Remove="Migrations\20201105112016_createpaymentDetail.Designer.cs" />
+    <Compile Remove="Migrations\20201105112542_createpaymentDetail1.cs" />
+    <Compile Remove="Migrations\20201105112542_createpaymentDetail1.Designer.cs" />
+    <Compile Remove="Migrations\20201105112853_createpaymentDetail.cs" />
+    <Compile Remove="Migrations\20201105112853_createpaymentDetail.Designer.cs" />
+    <Compile Remove="Migrations\20201105112919_createpaymentDetail.cs" />
+    <Compile Remove="Migrations\20201105112919_createpaymentDetail.Designer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BarcodeLib" Version="2.1.0" />
+    <PackageReference Include="CsvHelper" Version="12.0.0" />
+    <PackageReference Include="EFCore.BulkExtensions" Version="2.1.0" />
+    <PackageReference Include="EPPlus" Version="4.5.1" />
+    <PackageReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Razor.Design" Version="2.1.2" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Core" Version="1.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="2.1.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="2.1.1" />
+    <PackageReference Include="NETCoreBarcode.dll" Version="0.9.6-beta" />
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="2.1.1" />
+    <PackageReference Include="MailKit" Version="2.1.1" />
+    <PackageReference Include="QRCoder" Version="1.4.1" />
+    <PackageReference Include="runtime.osx.10.10-x64.CoreCompat.System.Drawing" Version="6.0.5.128" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.4" />
+    <PackageReference Include="System.Drawing.Common" Version="4.7.0" />
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="Views\Container\DeleteContainer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Container\EditContainer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Container\AddContainer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddContainer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckEntry2.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AssignContainer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\DeleteTruckEntry.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\DeleteTruck.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\EditTruck.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\ExitTruck.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckRegister\AddDriver.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckRegister\DeleteRegisteredTruck.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Trucks\AddContainer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Trucks\DeleteTruck.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Trucks\EditTruck.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckEntry %28copy%29.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckWaitingEntry.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckWaitingExit.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckExit.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\ExitTruck\AddTruckExit.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\ExitTruck\AddTruckExit %28copy%29.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckWaitingExit %28copy%29.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Transfer\AddTruckExit.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\Transfer\AddTransfer.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\ExitTruck\AddTruckInterchange.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\PayOutStandingDays.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddOutStandingDays.cshtml">
+      <Pack>$(IncludeRazorContentInPack)</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\ChangeTruckDriver.cshtml">
+      <Pack>false</Pack>
+    </Content>
+    <Content Update="Views\Report\UpdateTruckInterchange.cshtml">
+      <Pack>false</Pack>
+    </Content>
+    <Content Update="Views\ExitTruck\DeleteInterchange.cshtml">
+      <Pack>false</Pack>
+    </Content>
+    <Content Update="Views\TruckRegister\EditDriver.cshtml">
+      <Pack>false</Pack>
+    </Content>
+    <Content Update="Views\TruckEntry\AddTruckEntry.cshtml">
+      <Pack>false</Pack>
+    </Content>
+    <Content Update="Views\ExitTruck\AddTransferNote.cshtml">
+      <Pack>false</Pack>
+    </Content>
+    <Content Update="Views\ExitTruck\DeleteTransferNote.cshtml">
+      <Pack>false</Pack>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Microsoft.EntityFrameworkCore.Design" />
+    <None Remove="Pomelo.EntityFrameworkCore.MySql" />
+    <None Remove="Conbis\" />
+    <None Remove="Views\Transfer\" />
+    <None Remove="MailKit" />
+    <None Remove="OtherClass\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Conbis\" />
+    <Folder Include="Views\TmsSettings\" />
+    <Folder Include="Views\Transfer\" />
+    <Folder Include="OtherClass\" />
+  </ItemGroup>
+</Project>

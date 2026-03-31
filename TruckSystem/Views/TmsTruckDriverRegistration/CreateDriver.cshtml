@@ -1,0 +1,116 @@
+@model TruckSystem.Models.TmsDriverRegistration
+
+@{
+    ViewBag.Title = "Register New Driver";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        Driver Registration
+        <small>Create New Driver</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible">
+                    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                    <h4><i class="icon fa fa-check"></i> Success!</h4>
+                    @TempData["SuccessMessage"]
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible">
+                    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                    <h4><i class="icon fa fa-ban"></i> Error!</h4>
+                    @TempData["ErrorMessage"]
+                </div>
+            }
+            
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title"><i class="fa fa-user-plus"></i> Register New Driver</h3>
+                </div>
+                <form asp-action="CreateDriver" method="post">
+                    <div class="box-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="FirstName" class="control-label"></label>
+                                    <input asp-for="FirstName" class="form-control" placeholder="Enter first name" />
+                                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="LastName" class="control-label"></label>
+                                    <input asp-for="LastName" class="form-control" placeholder="Enter last name" />
+                                    <span asp-validation-for="LastName" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="LicenseNo" class="control-label"></label>
+                                    <input asp-for="LicenseNo" class="form-control" placeholder="Enter license number" />
+                                    <span asp-validation-for="LicenseNo" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="LicenseExpireDate" class="control-label"></label>
+                                    <input type="date" asp-for="LicenseExpireDate" class="form-control" />
+                                    <span asp-validation-for="LicenseExpireDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="Country" class="control-label">Country *</label>
+                            <select asp-for="CountryID" name="CountryId" class="form-control">
+                                <option value="">-- Select Country --</option>
+                                @if (ViewBag.Countries != null)
+                                {
+                                    foreach (var country in ViewBag.Countries)
+                                    {
+                                        <option value="@country.CountryID">@country.CountryName</option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="CountryID" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Create Driver
+                        </button>
+                        <a asp-action="Drivers" class="btn btn-default">
+                            <i class="fa fa-arrow-left"></i> Back to List
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                theme: 'bootstrap'
+            });
+        });
+    </script>
+}

@@ -1,0 +1,117 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Containers";
+    var userName = User.Identity.Name;
+      var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var containers = Db.ContainerDetails.Where(i => i.IsDeleted == false/*&&i.UnitID==staff.Location && i.status==false*/).Include(i => i.CreatedBy)/*.Include(i => i.Unit)*/.ToList();
+
+}
+<section class="content-header">
+    <h1>
+        Container
+        <small>Information </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Conatiners</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                        <a title=" Add New Truck" asp-action="AddContainer" asp-controller="Container" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Container No</th>
+                                <th>Size</th>
+                                <th>Vessel Name</th>
+                                <th>Delivering TruckNo</th>
+                                <th>Arrival Date</th>
+                                <th>Unstuffing Date</th>
+                                <th>Unstuffed</th>
+                                <th>Location</th>
+                                <th>Date Created</th>
+                                <th>Created By</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var Unitcounter = 1;
+                                foreach (var u in containers)
+                                {
+                            <tr style="font-size:12px;">
+                                <td>@Unitcounter</td>
+                                <td>@u.ContainerNo.ToUpper()</td>
+                                <td>@u.size</td>
+                                <td></td>
+                                <td></td>
+                                <td>@u.DateArrival.ToString("dd MMM, yyyy hh:mm").ToUpper()</td>
+                                <td></td>
+                               @{ /*if (u.status == false)
+                                   {
+                                       <td>NO</td>
+                                   }
+                                   else
+                                   {
+                                       <td>YES</td>
+                                       }*/
+                                }
+
+                                <td></td>
+
+                                <td>@u.DateCreated.ToString("dd MMM, yyyy").ToUpper()</td>
+                                <td>@u.CreatedBy.FirstName.ToUpper() @u.CreatedBy.LastName.ToUpper()</td>
+                                <td>
+                                    <div class="btn-group pull-right">
+
+                                        <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                            Action
+                                            <span class="caret"></span>
+                                            <span class="sr-only">Toggle Dropdown</span>
+                                        </button>
+                                        <ul class="dropdown-menu sm" role="menu">
+                                            <li><a asp-action="AddContainer" asp-route-Id="@u.ContainerID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                            <li><a asp-action="DeleteContainer" asp-route-Id="@u.ContainerID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                                    Unitcounter++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>

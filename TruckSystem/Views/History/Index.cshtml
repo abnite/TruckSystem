@@ -1,0 +1,153 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model SearchTruckViewModel
+@{
+    ViewData["Title"] = "Trucks";
+    int TruckId = ViewBag.Truck;
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var GetTrucks = Db.TruckRegisters.Where(i => i.IsDeleted == false).ToList();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var trucks = Db.TruckEntries.Where(i =>i.TruckID==TruckId && i.IsDeleted == false).Include(i => i.CreatedBy).Include(i => i.Unit).Include(i => i.TruckRegister).Include(i => i.Driver).ToList();
+
+}
+
+<section class="content-header">
+    <h1>
+        History
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Truck History</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <form asp-action="SearchTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="History" eval="CloseForm(data,$ajaxTarget,XHR)">
+                        <div class="row col-lg-12" style="margin-bottom:10px;">
+                            
+                            <Label class="label label-primary" Text="">Enter Truck Number</Label>
+                            <div class="col-md-6 input-group">
+                                <select asp-for="TruckID" id="ddTruck" style="width:100%;" class="form-control select2">
+                                    <option Value="">----Select Trucks ----</option>
+                                    @{
+                                        foreach (var a in GetTrucks)
+
+                                        {
+                                            <option value="@a.TruckID">@a.TruckNo</option>
+                                        }
+                                    }
+                                </select> 
+                                <span class="input-group-btn">
+                                    <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                                </span>
+                            </div>
+                                <span asp-validation-for="TruckID" style="color:red"></span>
+
+                               
+
+                           
+                            <div class="col-lg-12">
+                               
+                            </div>
+
+                        </div>
+                    </form>
+
+                    <!-- /.modal -->
+                    @{
+                        if (TruckId > 0)
+                        {
+
+                            <table id="myDataTable5" class="table table-bordered table-striped">
+                                <thead>
+                                    <tr style="font-size:12px;">
+                                        <th>No</th>
+                                        <th>Truck No</th>
+                                        <th>Driver Name</th>
+                                        <th>Entry Date</th>
+                                        <th>Exit Date</th>
+                                        <th>WayBill</th>
+                                        <th>No. Full Containers</th>
+                                        <th>No. Partial Containers</th>
+                                       
+                                        <th>Location</th>
+                                        <th>#</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ var counter1 = 1;
+                                        foreach (var u in trucks)
+                                        {
+                                            var getTruckExit = Db.ExitTrucks.Where(i => i.TruckEntryId == u.TruckEntryId).FirstOrDefault();
+                                            var countFullCcontainer = Db.ContainerAssignments.Where(i => i.TruckEntryId == u.TruckEntryId && i.ContainerLoadingSatus == "Full").Count();
+                                            var countPartialCcontainer = Db.ContainerAssignments.Where(i => i.TruckEntryId == u.TruckEntryId && i.ContainerLoadingSatus == "Partial").Count();
+                                    <tr style="font-size:12px;">
+                                        <td>@counter1</td>
+                                        <td>@u.TruckRegister.TruckNo</td>
+                                        <td>@u.Driver.FirstName @u.Driver.LastName</td>
+                                        <td>@u.DateArrival.ToString("dd MMM, yyyy hh:mm")</td>
+                                        @{
+                                            if (getTruckExit == null)
+                                            {
+                                                <td>Null</td>
+                                                <td>Null</td>
+                                            }
+                                            else
+                                            {
+                                                <td>@getTruckExit.DateExit.ToString("dd MMM, yyyy hh:mm")</td>
+                                                <td>@getTruckExit.WayBillNo</td>
+                                            }
+                                        }
+
+                                        <td>@countFullCcontainer</td>
+                                        <td>@countPartialCcontainer</td>
+                                        <td>@u.Unit.UnitName</td>
+                                       
+        <td>
+            <span class="">
+                <a title="View" asp-action="ViewContainerHistory" asp-route-Id="@u.TruckEntryId" asp-controller="History" class="btn btn-success btn-xs" onclick="Confirm_Delete();">
+                    <i class="fa fa-search"> View</i>
+                </a>
+            </span>
+        </td>
+                                    </tr>
+                                            counter1++;
+                                        }
+                                    }
+                                </tbody>
+
+
+                            </table>
+                        }
+                    }
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+@section Scripts{
+    <script>
+        $(function () {
+            //Initialize Select2 Elements
+            $('.select2').select2()
+        })
+    </script>
+}
+

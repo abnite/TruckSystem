@@ -1,0 +1,258 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    var getTrucks = Db.ExitTrucks.Where(i => i.TruckEntry.Arrive != "Yes" && i.TruckEntry.Unit.EntryType == "First Entry" && i.TruckEntry.status == true && i.ReleaseInstruction == "Stuffed").Include(i => i.TruckEntry.TruckRegister).Include(i => i.TruckEntry).Include(i => i.CreatedBy).OrderByDescending(i => i.DateExit).Count();
+    var CountUnarriveTransfers = await Db.TransferNotes
+        .Include(t => t.TruckEntry)
+        .Include(t => t.TruckEntry.TruckRegister)
+        .Where(t => !t.arrivalStatus && !t.IsDeleted.Value).CountAsync();
+
+}
+<ul class="sidebar-menu" data-widget="tree">
+    @*==================== MAIN NAVIGATION (Hidden from Yard/Gate users unless Admin) ====================*@
+    @if (!(User.IsInRole("OperationT1") || User.IsInRole("OperationT2") || User.IsInRole("OperationGJT") || User.IsInRole("OperationMPS/T3")))
+    {
+        <li class="header">MAIN NAVIGATION</li>
+        <li>
+            <a asp-area="" asp-controller="Dashboard" asp-action="Index"><i class="fa fa-dashboard"></i><span>Dashboard</span></a>
+        </li>
+
+
+        @if (User.IsInRole("Operation") || User.IsInRole("Admin"))
+        {
+            <li class="treeview">
+                <a href="#">
+                    <i class="fa fa-wrench"></i><span>Truck Registration</span>
+                </a>
+                <ul class="treeview-menu">
+                    @*<li><a asp-area="" asp-controller="Home" asp-action="Unit_depart"> <i class="fa fa-circle-o"></i>Unit & Department</a></li>*@
+                    <li><a asp-area="" asp-controller="TruckRegister" asp-action="index"> <i class="fa fa-circle-o"></i>Register Truck</a></li>
+                    <li><a asp-area="" asp-controller="TruckRegister" asp-action="Country"> <i class="fa fa-circle-o"></i>Country</a></li>
+
+                </ul>
+            </li>
+
+            <li>
+                <a asp-area="" asp-controller="TruckEntry" asp-action="Index"><i class="fa fa-car"></i><span>Truck Entry</span></a>
+            </li>
+            <li>
+                <a asp-area="" asp-controller="TruckEntry" asp-action="AllAssignedContainers"><i class="fa fa-car"></i><span>All Assigned Containers</span></a>
+            </li>
+            <li>
+                <a asp-area="" asp-controller="ExitTruck" asp-action="Interchange"><i class="fa fa-car"></i><span>Truck Interchange</span></a>
+            </li>
+            <li>
+                <a asp-area="" asp-controller="ExitTruck" asp-action="TransferNote"><i class="fa fa-car"></i><span>Truck Transfer Note</span></a>
+            </li>
+            <li>
+                <a asp-area="" asp-controller="Transfer" asp-action="Index"><i class="fa fa-arrow-left"></i><span>Transfer</span></a>
+            </li>
+            <li>
+                <a asp-controller="Waiver" asp-action="index"><i class="fa fa-mouse-pointer"></i><span>Waiver</span></a>
+            </li>
+            <li>
+                <a asp-area="" asp-controller="ExitTruck" asp-action="AllInterchange"><i class="fa fa-arrow-left"></i><span>All Interchange</span></a>
+            </li>
+            <li>
+                <a asp-area="" asp-controller="ExitTruck" asp-action="AllTransferNotes"><i class="fa fa-arrow-left"></i><span>All Transfer Note</span></a>
+            </li>
+
+            <li>
+                <a asp-area="" asp-controller="Report" asp-action="UnArrivedTransferNotes">
+                    <i class="fa fa-arrow-left">
+                    </i>
+                    <span>UnArrive Transfer Notes</span>
+                    <span class="pull-right-container">
+                        <small class="label pull-right bg-green">@CountUnarriveTransfers</small>
+                    </span>
+                </a>
+            </li>
+        }
+
+        @if (User.IsInRole("Security") || User.IsInRole("Admin") || User.IsInRole("Operation"))
+        {
+            <li>
+                <a asp-area="" asp-controller="ExitTruck" asp-action="Index"><i class="fa fa-car"></i><span>Truck Exit (Transit)</span></a>
+            </li>
+        }
+
+
+        @*<li>
+            <a asp-area="" asp-controller="TruckEntry" asp-action="ExitedWithoutPayment"><i class="fa fa-car"></i><span>Exited Without Payment</span></a>
+        </li>*@
+
+
+
+        <li>
+            <a asp-area="" asp-controller="Report" asp-action="UnarrivedTruck">
+                <i class="fa fa-circle-o"></i>Unarrived Devanning Trucks
+                <span class="pull-right-container">
+                    <small class="label pull-right bg-green">@getTrucks</small>
+                </span>
+            </a>
+        </li>
+        @* <li>
+            <a asp-area="" asp-controller="Container" asp-action="Index">
+                <i class="fa fa-square-o"></i><span>Container</span>
+            </a>
+        </li>*@
+        <li>
+            <a asp-area="" asp-controller="History" asp-action="Index">
+                <i class="fa fa-history"></i><span>History</span>
+            </a>
+        </li>
+
+        <li class="treeview">
+            <a href="#">
+                <i class="fa fa-file"></i><span>Reports</span>
+            </a>
+            <ul class="treeview-menu">
+                @*<li><a asp-area="" asp-controller="Home" asp-action="Unit_depart"> <i class="fa fa-circle-o"></i>Unit & Department</a></li>*@
+
+                <li><a asp-area="" asp-controller="Report" asp-action="TruckEntry"> <i class="fa fa-circle-o"></i>Trucks Entry</a></li>
+                <li>
+                    <a asp-area="" asp-controller="Report" asp-action="UnarrivedTruck">
+                        <i class="fa fa-circle-o"></i>Unarrived Truck
+                        <span class="pull-right-container">
+                            <small class="label pull-right bg-green">@getTrucks</small>
+                        </span>
+                    </a>
+                </li>
+
+                <li><a asp-area="" asp-controller="Report" asp-action="HalfLoadedTruck"> <i class="fa fa-circle-o"></i>Half Loaded Trucks</a></li>
+                <li><a asp-area="" asp-controller="Report" asp-action="AllExitedTrucks"> <i class="fa fa-circle-o"></i>All Exited Trucks</a></li>
+                <li><a asp-area="" asp-controller="Report" asp-action="Transfer"> <i class="fa fa-circle-o"></i>Transfers</a></li>
+                <li><a asp-area="" asp-controller="Report" asp-action="Waiver"> <i class="fa fa-circle-o"></i>Waiver</a></li>
+                <li>
+                    <a asp-area="" asp-controller="Report" asp-action="GetAllAssignedContainers"><i class="fa fa-car"></i><span>All Assigned Containers</span></a>
+                </li>
+
+
+                @*<li><a asp-area="" asp-controller="Report" asp-action="Issue"><i class="fa fa-circle-o"></i>Brand & Suppliers</a></li>
+                <li><a asp-area="" asp-controller="" asp-action=""><i class="fa fa-circle-o"></i>Staffs</a></li>*@
+
+            </ul>
+        </li>
+        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+        {
+            <li class="treeview">
+                <a href="#">
+                    <i class="fa fa-wrench"></i><span>System Setup</span>
+                </a>
+                <ul class="treeview-menu">
+                    @*<li><a asp-area="" asp-controller="Home" asp-action="Unit_depart"> <i class="fa fa-circle-o"></i>Unit & Department</a></li>*@
+                    <li><a asp-area="" asp-controller="Settings" asp-action="Unit"> <i class="fa fa-circle-o"></i>Unit</a></li>
+                    <li>
+                        <a asp-area="" asp-action="AddUser" asp-controller="Account">
+                            <i class="fa fa-user-circle-o"></i><span>Users</span>
+                            <span class="pull-right-container">
+                                <small class="label pull-right bg-green">new</small>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="PublicHoliday"> <i class="fa fa-circle-o"></i>Public Holiday Settings </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="WayBillRecipient"> <i class="fa fa-circle-o"></i>WayBill Recipient Settings </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="WaiverSetting"> <i class="fa fa-circle-o"></i>Waiver Settings </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="ExtraDaysChargeSettings"> <i class="fa fa-money"></i>Extra Day Charge Settings </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="ByPassDays"> <i class="fa fa-circle"></i>Activate By pass </a></li>
+                    <li><a asp-area="" asp-controller="UpdateOutStandingTruck" asp-action="Index"> <i class="fa fa-circle"></i>Update/Clear Old Entry </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="RetriveDeletedTruck"> <i class="fa fa-circle"></i>Recover Deleted Truck </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="ConditionType"> <i class="fa fa-circle"></i>Condition Types </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="UploadContainers"> <i class="fa fa-circle"></i>Upload Containers </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="UploadTrucks"> <i class="fa fa-circle"></i>Upload Trucks </a></li>
+                    <li><a asp-area="" asp-controller="Settings" asp-action="UploadDrivers"> <i class="fa fa-circle"></i>Upload Drivers </a></li>
+
+                    <li><a asp-area="" asp-controller="Settings" asp-action="TerminalTransitConfig"> <i class="fa fa-circle"></i>Terminal Transit Config </a></li>
+
+                    <li><a asp-area="" asp-controller="SlotAdmin" asp-action="Index"> <i class="fa fa-circle"></i>Appointment Slot Admin </a></li>
+                    <li><a asp-area="" asp-controller="SlotAdmin" asp-action="Configuration"> <i class="fa fa-circle"></i>Slot Configuration </a></li>
+
+                </ul>
+            </li>
+        }
+    }
+
+
+    @if ((User.IsInRole("Admin") || User.IsInRole("OperationT1") || User.IsInRole("OperationT2") || User.IsInRole("OperationGJT") || User.IsInRole("OperationMPS/T3") || User.IsInRole("Security")
+    ||User.IsInRole("Logistics") || User.IsInRole("Operation")))
+
+    {
+        <li class="header" style="border-top: 1px solid #ccc; margin-top: 20px;">T2T OPERATIONS</li>
+        <li>
+            <a asp-area="" asp-controller="TransitDashboard" asp-action="Index"><i class="fa fa-car"></i><span>Live Truck in Transit</span></a>
+        </li>
+        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin")|| User.IsInRole("Logistics"))
+        {
+          
+            <li class="treeview">
+                <a href="#">
+                    <i class="fa fa-wrench"></i><span>Registration Setup</span>
+                </a>
+                <ul class="treeview-menu">
+
+                    <li><a asp-controller="TmsTruckDriverRegistration" asp-action="Trucks"><i class="fa fa-gate"></i><span>Truck Registration</span></a></li>
+                    <li><a asp-controller="TmsTruckDriverRegistration" asp-action="Drivers"><i class="fa fa-cube"></i><span>Driver Registration</span></a></li>
+                    <li><a asp-controller="TmsTruckAssignment" asp-action="Index"><i class="fa fa-cube"></i><span>Truck Assignment</span></a></li>
+                </ul>
+            </li>
+        }
+        <li>
+            <a asp-area="" asp-controller="TmsTruckAssignment" asp-action="TerminalAssignments"><i class="fa fa-car"></i><span>Assigned Daily Trucks</span></a>
+        </li>
+        
+        <li>
+            <a asp-area="" asp-controller="TmsTruck" asp-action="TmsExpectedTrucks"><i class="fa fa-car"></i><span>Expected Trucks</span></a>
+        </li>
+        
+        
+        <li>
+            <a asp-area="" asp-controller="TmsTruck" asp-action="Index"><i class="fa fa-car"></i><span>Trucks in Terminal</span></a>
+        </li>
+        <li>
+            <a asp-area="" asp-controller="TmsTruck" asp-action="Create"><i class="fa fa-car"></i><span>Enter Truck</span></a>
+        </li>
+        <li>
+            <a asp-area="" asp-controller="TmsExitTruck" asp-action="ExitTruck"><i class="fa fa-car"></i><span>Truck Exit</span></a>
+        </li>
+        <li>
+            <a asp-area="" asp-controller="TmsExitTruck" asp-action="AllInterchange"><i class="fa fa-car"></i><span>All Interchanges</span></a>
+        </li>
+        <li>
+            <a asp-area="" asp-controller="TmsExitTruck" asp-action="Interchange"><i class="fa fa-car"></i><span>Interchange</span></a>
+        </li>
+        <li>
+            <a asp-area="" asp-controller="TmsTruck" asp-action="SearchReceiveTruck"><i class="fa fa-car"></i><span>Received Truck</span></a>
+        </li>
+        
+        <li class="treeview">
+            <a href="#">
+                <i class="fa fa-wrench"></i><span>Reports</span>
+            </a>
+            <ul class="treeview-menu">
+
+                <li><a asp-controller="TmsReports" asp-action="TmsTruckExitReport"><i class="fa fa-gate"></i><span>Exit Reports</span></a></li>
+                <li><a asp-controller="TmsReports" asp-action="TmsTruckEntryReport"><i class="fa fa-gate"></i><span>Truck Entry Reports</span></a></li>
+                <li><a asp-controller="TmsReports" asp-action="TruckMovementReport"><i class="fa fa-gate"></i><span>Truck Duration Report</span></a></li>
+
+                <li><a asp-controller="TmsReports" asp-action="TmsTrucksInTransit"><i class="fa fa-cube"></i><span>Un Arrived Trucks</span></a></li>
+                <li><a asp-controller="TmsReports" asp-action="GlobalTrucksInTransit"><i class="fa fa-cube"></i><span>All Trucks In Transit</span></a></li>
+
+            </ul>
+        </li>
+
+    }
+
+    <li><a asp-area="" asp-controller="Account" asp-action="logout"><i class="fa fa-sign-out"></i>Logout</a></li>
+    <li><a asp-area="" asp-controller="ManualService" asp-action="Index"><i class="fa fa-sign-out"></i>Run Manual Service</a></li>
+
+    @*<li>
+
+
+            <form method="post" asp-action="logout" asp-controller="Account">
+                <button type="submit" class="fa fa-sign-out btn btn-flat pull-left">Logout</button>
+
+            </form>
+
+
+
+        </li>*@
+</ul>

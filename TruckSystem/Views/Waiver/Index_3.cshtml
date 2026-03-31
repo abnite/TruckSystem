@@ -1,0 +1,454 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ExitTruckViewModel
+@{
+    var _dataHelper = new GenerateClass(Db);
+    Layout = "_Layout";
+}
+
+<style>
+    .pagination-container {
+        margin: 20px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .pagination {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        list-style: none;
+    }
+
+    .page-item {
+        margin: 0 2px;
+    }
+
+    .page-item.disabled .page-link {
+        pointer-events: none;
+        color: #6c757d;
+    }
+
+    .page-item.active .page-link {
+        z-index: 3;
+        color: #fff;
+        background-color: #007bff;
+        border-color: #007bff;
+    }
+
+    .page-link {
+        position: relative;
+        display: block;
+        padding: 0.5rem 0.75rem;
+        margin-left: -1px;
+        line-height: 1.25;
+        color: #007bff;
+        background-color: #fff;
+        border: 1px solid #dee2e6;
+        text-decoration: none;
+    }
+
+    .page-link:hover {
+        z-index: 2;
+        color: #0056b3;
+        background-color: #e9ecef;
+        border-color: #dee2e6;
+    }
+
+    .pagination-info {
+        color: #6c757d;
+        margin-right: 15px;
+    }
+
+    .page-size-selector {
+        display: flex;
+        align-items: center;
+    }
+
+    .page-size-selector label {
+        margin-right: 10px;
+        margin-bottom: 0;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: 38px;
+        padding: 5px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+</style>
+
+<section class="content-header">
+    <h1>
+        Waive Truck Days
+        <small></small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Trucks</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="box-body">
+                    <form asp-action="SearchContainer" method="post" asp-controller="Waiver" enctype="multipart/form-data" eval="CloseForm(data,$ajaxTarget,XHR)">
+                        <div class="row col-lg-12" style="margin-bottom:10px;">
+                            <!-- 3. Associate the label with your select via for/id -->
+                            <label for="ddTruck" class="control-label mr-2">Enter Truck Number</label>
+                            <div class="col-md-6 input-group">
+                                <select asp-for="TruckNo" id="ddTruck" class="form-control select2" aria-required="true">
+                                    <option value="">— Select truck —</option>
+                                    @foreach (var a in Model.AllTrucksInWaitingArea)
+                                    {
+                                        <option value="@a.TruckEntry.TruckRegister.TruckNo">
+                                            @a.TruckEntry.TruckRegister.TruckNo
+                                        </option>
+                                    }
+                                </select>
+                                <span  class="input-group-btn">
+                                    <button id="btnSubmit" type="submit" class="btn btn-primary"><i class="fa fa-search"></i> Search</button>
+                                </span>
+                            </div>
+                            <span asp-validation-for="TruckNo" class="text-danger"></span>
+                        </div>
+                    </form>
+
+
+                    @if (!string.IsNullOrEmpty(Model.TruckNo))
+                    {
+                            <table class="table table-bordered table-striped table-hover">
+                                <thead>
+                                    <tr style="font-size:12px;">
+                                        <th>No</th>
+                                        <th>Truck No</th>
+                                        <th>Days</th>
+                                        <th>Arrival Date</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.WaitingAreaDetails.Count; i++)
+                                    {
+                                        var item = Model.WaitingAreaDetails[i];
+                                        var startDate = item.EntryDate.Date;
+                                        var endDate = DateTime.UtcNow.Date;
+                                        var days = (endDate - startDate).Days;
+                                        var payableNights = await _dataHelper.GetNumberOfNights(startDate, endDate);
+                                       // var countDays = Model.WaitingAreaDetails.Where(w => w.TruckEntryId == item.TruckEntryId && w.ExitDate != null).Sum(c => c.DaysSpent);
+                                       int countDays = await Db.WaitingAreas
+                                           .Where(e => e.TruckEntryId == item.TruckEntryId && e.ExitDate != null)
+                                           .SumAsync(e => (int?)e.DaysSpent) ?? 0;
+                                       var freeDays = item.TruckEntry.Unit.UnitFreeDays;
+                                        if (countDays >= freeDays)
+                                        {
+                                            freeDays = 0;
+                                        }
+                                        
+                                        payableNights -= freeDays;
+                                        
+                                        <tr style="font-size:12px;">
+                                            <td>@(i + 1)</td>
+                                            <td>@item.TruckEntry.TruckRegister.TruckNo</td>
+                                            <td style="color:red"><span class="label label-warning">@days (@payableNights)</span></td>
+                                            <td>@item.EntryDate.ToString("dd MMM, yyyy HH:mm")</td>
+                                            <td>
+                                                <a title="Add Waiver" asp-action="AddWaiver" asp-route-id="@item.WaitingID" asp-route-tId="@item.TruckEntryId" 
+                                                   class="btn btn-primary btn-sm" data-backdrop="static" data-keyboard="false" 
+                                                   data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                                    <i class="fa fa-plus-circle"></i> Waive days
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        
+                    }
+
+                    <div class="row" style="margin-bottom: 15px; margin-top: 15px;">
+                        <div class="col-md-12" style="margin-bottom:10px;">
+                            <div class="col-md-8">
+                            </div>
+                                <form asp-action="Index" method="get">
+                                    <div class="form-group mr-2 mb-2">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="input-group">
+                                                    <input type="text" name="searchTerm" class="form-control" placeholder="Search trucks…" value="@Model.SearchTerm"/>
+                                                    <span class="input-group-btn">
+                                                        <button type="submit" class="btn btn-success">
+                                                            <i class="fa fa-search"></i> Search
+                                                        </button>
+                                                        @if (!string.IsNullOrEmpty(Model.SearchTerm))
+                                                        {
+                                                            <a asp-action="Index"
+                                                               asp-route-truckNo="@Model.TruckNo"
+                                                               asp-route-pageSize="@Model.PaginatedWaiverDetails?.PageSize"
+                                                               class="btn btn-secondary">
+                                                                <i class="fa fa-times"></i> Clear
+                                                            </a>
+                                                        }
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+
+
+                                    </div>
+                                    <input type="hidden" name="truckNo" value="@Model.TruckNo"/>
+                                    <input type="hidden" name="pageSize" value="@Model.PaginatedWaiverDetails?.PageSize"/>
+                                </form>
+                            </div>
+                    </div>
+                    <div class="table-responsive">
+
+                        <table id="e" class="table table-bordered table-striped table-hover">
+                            <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Truck No</th>
+                                <th>Days Spend</th>
+                                <th>Waived days</th>
+                                <th>Final Days</th>
+                                <th>Date Waived</th>
+                                <th>Waived By</th>
+                                <th>Location</th>
+                                <th>Waived Reason</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @for (int i = 0; i < Model.PaginatedWaiverDetails.Count; i++)
+                            {
+                                var item = Model.PaginatedWaiverDetails[i];
+                                var startDate = item.WaitingArea.EntryDate.Date;
+                                var endDate = item.WaitingArea.ExitDate?.Date ?? DateTime.UtcNow.Date;
+                                var days = (endDate - startDate).Days;
+                                var payableNights = await _dataHelper.GetNumberOfNights(startDate, endDate);
+                                //var countDays = Model.WaitingAreaDetails?.Where(w => w.TruckEntryId == item.TruckEntryId && w.ExitDate != null).Sum(c => c.DaysSpent) ?? 0;
+                                int countDays = await Db.WaitingAreas
+                                    .Where(e => e.TruckEntryId == item.TruckEntryId && e.ExitDate != null)
+                                    .SumAsync(e => (int?)e.DaysSpent) ?? 0;
+                                var freeDays = item.TruckEntry.Unit.UnitFreeDays;
+                                if (countDays >= freeDays)
+                                {
+                                    freeDays = 0;
+                                }
+
+                                payableNights -= freeDays;
+                                var finalDay = payableNights - item.WaivedDays;
+
+                                <tr style="font-size:12px;">
+                                    <td>@((Model.PaginatedWaiverDetails.PageIndex - 1) * Model.PaginatedWaiverDetails.PageSize + i + 1)</td>
+                                    <td>@item.TruckEntry.TruckRegister.TruckNo</td>
+                                    <td style="color:red; font-size:15px;">
+                                        <span class="label label-info">@days</span>
+                                        <span class="label label-success"> (@payableNights)</span>
+                                    </td>
+                                    <td><span class="label label-success">@item.WaivedDays</span></td>
+                                    <td style="color:red; font-size:15px;">
+                                        <span class="label label-default">@Math.Max(finalDay, 0)</span>
+                                    </td>
+                                    <td>@item.DateCreated.ToString("dd MMM, yyyy")</td>
+                                    <td>@item.CreatedBy.FirstName</td>
+                                    <td>@item.Unit.UnitName</td>
+                                    <td>
+                                        <a title="View Waived Reason" asp-action="ViewWaivedReason" asp-route-id="@item.WaiverID"
+                                           class="btn btn-primary btn-sm" data-backdrop="static" data-keyboard="false"
+                                           data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                                            <i class="fa fa-eye"></i> View
+                                        </a>
+                                    </td>
+                                    <td>
+                                        @if (!item.TruckEntry.status)
+                                        {
+                                            <a title="Delete" asp-action="DeleteWaiver" asp-route-id="@item.WaiverID"
+                                               class="btn btn-danger btn-xs" onclick="return confirm('Are you sure you want to delete this waiver?');">
+                                                <i class="fa fa-trash"></i>
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (Model.PaginatedWaiverDetails != null && Model.PaginatedWaiverDetails.TotalItems > 0)
+                    {
+                        <div class="pagination-container">
+                            <div class="pagination-info">
+                                Showing @Model.PaginatedWaiverDetails.FirstItemOnPage to @Model.PaginatedWaiverDetails.LastItemOnPage
+                                of @Model.PaginatedWaiverDetails.TotalItems entries
+                            </div>
+                            
+                            <div>
+                                <ul class="pagination">
+                                    @{
+                                        int totalPages = Model.PaginatedWaiverDetails.TotalPages;
+                                        int currentPage = Model.PaginatedWaiverDetails.PageIndex;
+                                        int maxVisiblePages = 5; // Number of page links to show
+                                        int halfVisiblePages = maxVisiblePages / 2;
+                                        int startPage = Math.Max(1, currentPage - halfVisiblePages);
+                                        int endPage = Math.Min(totalPages, startPage + maxVisiblePages - 1);
+                                        
+                                        if (endPage - startPage + 1 < maxVisiblePages)
+                                        {
+                                            startPage = Math.Max(1, endPage - maxVisiblePages + 1);
+                                        }
+                                    }
+
+                                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                        <a class="page-link" asp-action="Index" 
+                                           asp-route-pageIndex="1" 
+                                           asp-route-pageSize="@Model.PaginatedWaiverDetails.PageSize"
+                                           asp-route-truckNo="@Model.TruckNo">
+                                            <i class="fa fa-angle-double-left"></i>
+                                        </a>
+                                    </li>
+
+                                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                        <a class="page-link" asp-action="Index" 
+                                           asp-route-pageIndex="@(currentPage - 1)" 
+                                           asp-route-pageSize="@Model.PaginatedWaiverDetails.PageSize"
+                                           asp-route-truckNo="@Model.TruckNo">
+                                            <i class="fa fa-angle-left"></i>
+                                        </a>
+                                    </li>
+
+                                    @if (startPage > 1)
+                                    {
+                                        <li class="page-item disabled">
+                                            <span class="page-link">...</span>
+                                        </li>
+                                    }
+
+                                    @for (int i = startPage; i <= endPage; i++)
+                                    {
+                                        <li class="page-item @(i == currentPage ? "active" : "")">
+                                            <a class="page-link" asp-action="Index" 
+                                               asp-route-pageIndex="@i" 
+                                               asp-route-pageSize="@Model.PaginatedWaiverDetails.PageSize"
+                                               asp-route-truckNo="@Model.TruckNo">@i</a>
+                                        </li>
+                                    }
+
+                                    @if (endPage < totalPages)
+                                    {
+                                        <li class="page-item disabled">
+                                            <span class="page-link">...</span>
+                                        </li>
+                                    }
+
+                                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                        <a class="page-link" asp-action="Index" 
+                                           asp-route-pageIndex="@(currentPage + 1)" 
+                                           asp-route-pageSize="@Model.PaginatedWaiverDetails.PageSize"
+                                           asp-route-truckNo="@Model.TruckNo">
+                                            <i class="fa fa-angle-right"></i>
+                                        </a>
+                                    </li>
+
+                                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                        <a class="page-link" asp-action="Index" 
+                                           asp-route-pageIndex="@totalPages" 
+                                           asp-route-pageSize="@Model.PaginatedWaiverDetails.PageSize"
+                                           asp-route-truckNo="@Model.TruckNo">
+                                            <i class="fa fa-angle-double-right"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="page-size-selector">
+                                <label for="pageSizeSelect">Items per page:</label>
+                                <select class="form-control form-control-sm" id="pageSizeSelect" onchange="changePageSize(this.value)">
+                                    <option value="5" selected="@(Model.PaginatedWaiverDetails.PageSize == 5)">5</option>
+                                    <option value="10" selected="@(Model.PaginatedWaiverDetails.PageSize == 10)">10</option>
+                                    <option value="20" selected="@(Model.PaginatedWaiverDetails.PageSize == 20)">20</option>
+                                    <option value="50" selected="@(Model.PaginatedWaiverDetails.PageSize == 50)">50</option>
+                                    <option value="100" selected="@(Model.PaginatedWaiverDetails.PageSize == 100)">100</option>
+                                </select>
+                            </div>
+                        </div>
+                    }
+                    else if (Model.PaginatedWaiverDetails != null)
+                    {
+                        <div class="alert alert-info">No waiver records found.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Initialize select2 for truck dropdown
+            $('#ddTruck').select2({
+                placeholder: "Select a truck",
+                allowClear: true
+            });
+
+            // Apply DataTable to the waivers table
+            $('#waiversTable').DataTable({
+                "paging": false,
+                "searching": true,
+                "info": false,
+                "ordering": true,
+                "autoWidth": false,
+                "responsive": true
+            });
+        });
+
+        function changePageSize(pageSize) {
+            var url = '@Url.Action("Index")' +
+                '?pageIndex=1' +
+                '&pageSize=' + pageSize +
+                '&truckNo=@Model.TruckNo' +
+                '&searchTerm=@Model.SearchTerm';
+            window.location.href = url;
+        }
+
+        function refreshPage() {
+            window.location.reload();
+        }
+    </script>
+
+    <script>
+        // Enable/disable “Batch Waive” button
+        $('.batch-checkbox, #selectAll').on('change', function(){
+            let anyChecked = $('.batch-checkbox:checked').length > 0;
+            $('#btnBulkWaive').prop('disabled', !anyChecked);
+        });
+
+        // “Select all” functionality
+        $('#selectAll').on('change', function(){
+            $('.batch-checkbox').prop('checked', this.checked).trigger('change');
+        });
+
+        // Redirect to your BulkWaive GET
+        function launchBulkWaive(){
+            const ids = $('.batch-checkbox:checked')
+                .map((_, cb) => cb.value)
+                .get()
+                .join('&waitingIds=');
+            const url = '@Url.Action("BulkWaive", "Waiver")' + '?waitingIds=' + ids;
+            window.location.href = url;
+        }
+    </script>
+
+}

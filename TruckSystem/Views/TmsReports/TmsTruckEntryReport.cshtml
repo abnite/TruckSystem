@@ -1,0 +1,260 @@
+@model TruckSystem.ViewModels.TmsReportsViewModels.TmsTruckEntryReportViewModel
+
+@{
+    ViewBag.Title = "Truck Entry Report";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck"></i> Truck Entry Report
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Filter Criteria</h3>
+                </div>
+
+                <form asp-action="TmsTruckEntryReport" method="get" class="form-horizontal">
+                    <input type="hidden" asp-for="PageIndex" />
+
+                    <div class="box-body">
+                        <div class="row">
+                            <!-- Date Range -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="EntryDateFrom" class="control-label"></label>
+                                    <input asp-for="EntryDateFrom" type="date" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="EntryDateTo" class="control-label"></label>
+                                    <input asp-for="EntryDateTo" type="date" class="form-control" />
+                                </div>
+                            </div>
+
+                            <!-- Terminal Filter -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="TerminalId" class="control-label"></label>
+                                    <select asp-for="TerminalId" asp-items="@ViewBag.Terminals" class="form-control">
+                                        <option value="">All Terminals</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Status Filter -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="Status" class="control-label"></label>
+                                    <select asp-for="Status" class="form-control">
+                                        <option value="">All Statuses</option>
+                                        <option value="@EntryStatus.In_Terminal">In Terminal</option>
+                                        <option value="@EntryStatus.Processing">Processing</option>
+                                        <option value="@EntryStatus.Completed">Completed</option>
+                                        <option value="@EntryStatus.Cancelled">Cancelled</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <!-- Truck Number -->
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label asp-for="TruckNumber" class="control-label"></label>
+                                    <input asp-for="TruckNumber" class="form-control" />
+                                </div>
+                            </div>
+
+                            <!-- Interchange Number -->
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label asp-for="InterchangeNo" class="control-label"></label>
+                                    <input asp-for="InterchangeNo" class="form-control" />
+                                </div>
+                            </div>
+
+                            <!-- Driver Name -->
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label asp-for="DriverName" class="control-label"></label>
+                                    <input asp-for="DriverName" class="form-control" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Page Size -->
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label asp-for="PageSize" class="control-label"></label>
+                                    <select asp-for="PageSize" class="form-control">
+                                        <option value="10">10 per page</option>
+                                        <option value="20">20 per page</option>
+                                        <option value="50">50 per page</option>
+                                        <option value="100">100 per page</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-search"></i> Generate Report
+                        </button>
+                        <a asp-action="TmsTruckEntryReport" class="btn btn-default">Reset</a>
+                        <button type="button" class="btn btn-success pull-right" onclick="exportToExcel()">
+                            <i class="fa fa-file-excel-o"></i> Export to Excel
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Section -->
+            @if (Model.Results?.Any() == true)
+            {
+                <div class="box box-success">
+                    <div class="box-header with-border">
+                        <h3 class="box-title">Report Results</h3>
+                    </div>
+
+                    <div class="box-body">
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                            <tr>
+                                <th>Entry Date</th>
+                                <th>Truck Number</th>
+                                <th>Terminal</th>
+                                <th>Status</th>
+                                <th>Interchange No</th>
+                                <th>Driver</th>
+                                <th>Last Activity</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in Model.Results)
+                            {
+                                <tr>
+                                    <td>@item.EntryDate.ToString("g")</td>
+                                    <td>@item.TruckNumber</td>
+                                    <td>@item.Terminal</td>
+                                    <td>
+                                            <span class="label @GetStatusLabelClass(item.Status)">
+                                                @item.Status
+                                            </span>
+                                    </td>
+                                    <td>@item.InterchangeNo</td>
+                                    <td>@item.DriverName</td>
+                                    <td>
+                                        @if (item.LastActivityDate.HasValue)
+                                        {
+                                            <span>@item.LastActivityType - @item.LastActivityDate.Value.ToString("g")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>No activities</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-action="TmsTruckDetails" asp-route-id="@item.EntryId"
+                                           class="btn btn-xs btn-info" title="View Details">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
+                                        <a asp-action="TmsTruckActivities" asp-route-entryId="@item.EntryId"
+                                           class="btn btn-xs btn-primary" title="View Activities">
+                                            <i class="fa fa-list"></i> (@item.ActivityCount)
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="box-footer clearfix">
+                        <ul class="pagination pagination-sm no-margin pull-right">
+                            @if (Model.Results.HasPreviousPage)
+                            {
+                                <li>
+                                    <a asp-action="TmsTruckEntryReport"
+                                       asp-route-PageIndex="@(Model.Results.PageIndex - 1)"
+                                       asp-all-route-data="@Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString())">
+                                        &laquo;
+                                    </a>
+                                </li>
+                            }
+
+                            @for (int i = 1; i <= Model.Results.TotalPages; i++)
+                            {
+                                <li class="@(i == Model.Results.PageIndex ? "active" : "")">
+                                    <a asp-action="TmsTruckEntryReport"
+                                       asp-route-PageIndex="@i"
+                                       asp-all-route-data="@Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString())">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+
+                            @if (Model.Results.HasNextPage)
+                            {
+                                <li>
+                                    <a asp-action="TmsTruckEntryReport"
+                                       asp-route-PageIndex="@(Model.Results.PageIndex + 1)"
+                                       asp-all-route-data="@Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString())">
+                                        &raquo;
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+
+                        <div class="pull-left" style="margin-top: 20px;">
+                            Showing @Model.Results.FirstItemOnPage to @Model.Results.LastItemOnPage of @Model.Results.TotalItems entries
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (Model.Results != null)
+            {
+                <div class="alert alert-info">
+                    <h4><i class="icon fa fa-info"></i> No results found!</h4>
+                    No truck entries match your search criteria.
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function exportToExcel() {
+            // Remove page index from query string for export
+            var params = new URLSearchParams(window.location.search);
+            params.delete("PageIndex");
+
+            window.location.href = '@Url.Action("TmsTruckEntryExportToExcel")?' + params.toString();
+        }
+    </script>
+}
+
+@functions {
+    public string GetStatusLabelClass(string status)
+    {
+        switch (status)
+        {
+            case "In Terminal": return "label-primary";
+            case "Processing": return "label-warning";
+            case "Completed": return "label-success";
+            case "Cancelled": return "label-danger";
+            default: return "label-default";
+        }
+    }
+}

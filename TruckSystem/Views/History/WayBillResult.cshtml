@@ -1,0 +1,289 @@
+﻿@model WaybillVieModel
+@{
+    ViewData["Title"] = "WayBill History";
+ //   int TruckId = ViewBag.Truck;
+    string wayBIllNo = ViewBag.WayBillNo;
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    var GetTrucks = Db.TruckRegisters.Where(i => i.IsDeleted == false).ToList();
+
+    var getWayBillcount = Db.ExitTrucks.Where(i => i.WayBillNo == wayBIllNo).Include(i => i.TruckEntry).Include(i => i.CreatedBy).Count();
+    var getWayBillInfo = Db.ExitTrucks.Where(i => i.WayBillNo == wayBIllNo).Include(i => i.TruckEntry).Include(i => i.CreatedBy).FirstOrDefault();
+
+
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var trucks = Db.TruckEntries.Where(i => i.TruckEntryId == getWayBillInfo.TruckEntryId && i.IsDeleted == false).Include(i => i.CreatedBy).Include(i => i.Unit).Include(i => i.TruckRegister).Include(i => i.Driver).FirstOrDefault();
+    var GetContainers = Db.ContainerAssignments.Where(i => i.TruckEntryId == getWayBillInfo.TruckEntryId).Include(i => i.CreatedBy)/*.Include(i => i.ContainerDetail)*/.Include(i => i.TruckEntry).ToList();
+    var GetCon = Db.ContainerAssignments.Where(i => i.TruckEntryId == getWayBillInfo.TruckEntryId).Include(i => i.CreatedBy)/*.Include(i => i.ContainerDetail)*/.Include(i => i.TruckEntry).Count();
+    var GetExit = Db.ExitTrucks.Where(i => i.TruckEntryId == getWayBillInfo.TruckEntryId).FirstOrDefault();
+
+  
+
+}
+
+<section class="content-header">
+    <h1>
+        History
+        <small> </small>
+        @{ if (GetExit != null)
+            {
+                <a title=" print" class="btn btn-primary btn-sm pull-right" onclick="printDiv('PrintHistory')">
+                    <i class="fa fa-plus-circle"></i> Print
+                </a>
+            }
+        }
+    </h1>
+    <div class="row col-lg-12" style="margin-bottom:10px;">
+
+    </div>
+
+
+</section>
+<div id="PrintHistory">
+    <section class="content">
+        <div class="box box-primary">
+            <div class="box-header">
+                <h3 class="box-title"><i class="fa fa-car"></i> Truck History</h3>
+                @*<div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>*@
+                <div>
+
+                    <table id="printHeader" style="border:none; width:100%">
+
+                        <tr>
+                            <td colspan="4" style="font:40px; text-align:center"> <img src="~/dist/img/gpha.png" width="60%" alt="User Image" /></td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" style="text-align:center; margin-top:-10px"><h1><strong>WayBill Details</strong></h1></td>
+
+                        </tr>
+
+                    </table>
+
+                </div>
+            </div>
+            @{
+                if (getWayBillcount > 0)
+                {
+                    <div class="box-body">
+                        <table class="table table-bordered table-striped">
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" style="text-align:center"><strong>Container Entry</strong></td>
+
+                                </tr>
+                                <tr>
+                                    <td><strong>Truck No</strong></td>
+                                    <td>@trucks.TruckRegister.TruckNo</td>
+                                    <td><strong>Drivers Name</strong></td>
+                                    <td>@trucks.Driver.FirstName.ToUpper() @trucks.Driver.LastName.ToUpper()</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Driver License No.</strong></td>
+                                    <td>@trucks.Driver.LicenseNo.ToUpper()</td>
+                                    <td><strong>Entry Date</strong></td>
+                                    <td>@trucks.DateArrival.ToString("dd MMM, yyyy HH:mm")</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Axel Type</strong></td>
+                                    <td>@trucks.TruckRegister.AxleType</td>
+                                    @{
+                                        DateTime StartDate = trucks.DateArrival;
+
+                                        DateTime EndDate = DateTime.UtcNow;
+
+                                        int days = 1 + (EndDate - StartDate).Days;
+                                        <td><strong>Days Spent</strong></td>
+                                        <td>@days</td>
+                                    }
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+                }
+            }
+
+        </div>
+    </section>
+    @{
+        if (GetCon > 0)
+        {
+            <table style="border:none; width:100%">
+                <tr>
+                    <td style="width:33%"></td>
+                    <td style="width:33%; text-align: center">
+
+
+                        <a href="#" class="btn btn-info btn-lg">
+                            <span class="glyphicon glyphicon-arrow-down"></span>
+                        </a>
+
+                    </td>
+                    <td style="width:33%"></td>
+                </tr>
+            </table>
+            <section class="content">
+                <div class="row">
+                    <div class="col-xs-12">
+
+                        <div class="box box-primary">
+
+                            <!-- /.box-header -->
+                            <div class="box-body">
+                                @*<form asp-action="SearchTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="History" eval="CloseForm(data,$ajaxTarget,XHR)">
+                                        <div class="row col-lg-12" style="margin-bottom:10px;">
+                                            <h4 class="box-title"><i class=""></i> Truck No : <span class="alert alert-info">@trucks.TruckRegister.TruckNo</span>   Entry Date:<span class="alert alert-warning">@trucks.DateArrival.ToString("dd MMM, yyyy HH:mm")</span> Exit Date    :<span class="alert alert-danger"> @GetExit.DateExit.ToString("dd MMM, yyyy HH:mm")</span> </h4>
+
+
+
+                                            <div class="col-lg-12">
+
+                                            </div>
+
+                                        </div>
+                                    </form>*@
+
+                                <!-- /.modal -->
+                                @{
+                                    if (getWayBillInfo.TruckEntryId > 0)
+                                    {
+
+                                        <table class="table table-bordered table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <td colspan="8" style="text-align:center"><strong>Assigned Containers</strong></td>
+
+                                                </tr>
+                                                <tr style="font-size:12px;">
+                                                    <th>No</th>
+                                                    <th>container No</th>
+                                                    <th>Size</th>
+                                                    <th>Vessel Name</th>
+                                                    <th>Arriavl Date</th>
+                                                    <th>Unstuffing Date</th>
+                                                    <th>Loading type</th>
+                                                    <th>Location</th>
+
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @{ var counter1 = 1;
+                                                    foreach (var u in GetContainers)
+                                                    {
+                                                        var getContainerNo = CDb.TmsContainers.Where(i => i.ContainerId == u.ContainerID).First();
+                                                        var getTruckExit = Db.ExitTrucks.Where(i => i.TruckEntryId == u.TruckEntryId).FirstOrDefault();
+                                                        var countFullCcontainer = Db.ContainerAssignments.Where(i => i.TruckEntryId == u.TruckEntryId && i.ContainerLoadingSatus == "Full").Count();
+                                                        var countPartialCcontainer = Db.ContainerAssignments.Where(i => i.TruckEntryId == u.TruckEntryId && i.ContainerLoadingSatus == "Partial").Count();
+                                                        <tr style="font-size:12px;">
+                                                            <td>@counter1</td>
+                                                            <td>@getContainerNo.ContainerNumber</td>
+                                                            <td>@getContainerNo.ContainerSizeId</td>
+                                                            <td>@*@u.ContainerDetail.VesselName*@</td>
+                                                            <td>@*@u.ContainerDetail.DateArrival.ToString("dd MMM, yyyy hh:mm")*@</td>
+                                                            <td>@*@u.ContainerDetail.DateUnstuffing*@</td>
+                                                            <td>@u.ContainerLoadingSatus</td>
+
+                                                            <td>@u.TruckEntry.Unit.UnitName</td>
+
+
+
+
+                                                        </tr>
+                                                        counter1++;
+                                                    }
+                                                }
+                                            </tbody>
+
+
+                                        </table>
+                                    }
+                                }
+                            </div>
+                            <!-- /.box-body -->
+                        </div>
+                        <!-- /.box -->
+                        <!-- /.box -->
+                    </div>
+                    <!-- /.col -->
+                </div>
+                <!-- /.row -->
+            </section>
+        }
+
+
+    }
+
+    @{
+        if (GetExit != null)
+        {
+            <table style="border:none; width:100%">
+                <tr>
+                    <td style="width:33%"></td>
+                    <td style="width:33%; text-align: center">
+
+
+                        <a href="#" class="btn btn-info btn-lg">
+                            <span class="glyphicon glyphicon-arrow-down"></span>
+                        </a>
+
+                    </td>
+                    <td style="width:33%"></td>
+                </tr>
+            </table>
+            <section class="content">
+                <div class="box box-primary">
+
+                    <div class="box-body">
+                        <table class="table table-bordered table-striped">
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" style="text-align:center"><strong>Exit Information</strong></td>
+
+                                </tr>
+                                <tr>
+                                    <td><strong>Date Exited No</strong></td>
+                                    <td>@GetExit.DateExit.ToString("dd MMM, yyyy HH:mm")</td>
+                                    <td><strong>WayBil Number Name</strong></td>
+                                    <td>@GetExit.WayBillNo.ToUpper()</td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+
+
+    }
+
+</div>
+@section Scripts{
+    <script>
+        $(function () {
+            //Initialize Select2 Elements
+            $('.select2').select2()
+        })
+    </script>
+    <script>
+        function printDiv(PrintHistory) {
+            var printContents = document.getElementById(PrintHistory).innerHTML;
+            var originalContents = document.body.innerHTML;
+
+            document.body.innerHTML = printContents;
+
+            window.print();
+
+            document.body.innerHTML = originalContents;
+        }
+    </script>
+
+}
+

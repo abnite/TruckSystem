@@ -1,0 +1,261 @@
+@model TruckSystem.Models.TmsTruckEntry
+
+@{
+    ViewBag.Title = "Create Truck Entry";
+    Layout = "_Layout";
+    bool isAdmin = ViewBag.IsAdmin ?? false;
+}
+
+<section class="content-header">
+    <h1><i class="fa fa-truck"></i> Create Truck Entry <small>Gate In Process</small></h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+            }
+            else if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            }
+
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title"><i class="fa fa-sign-in"></i> Gate In Details</h3>
+                </div>
+
+                <form asp-action="Create" asp-controller="TmsTruck" method="post" enctype="multipart/form-data" id="entryForm">
+                    <div class="box-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="row">
+                            <!-- Left Column -->
+                            <div class="col-md-6">
+                                <!-- Truck Number -->
+                                <div class="form-group">
+                                    <label asp-for="TmsTruckRegisterId">Truck Number</label>
+                                    <div class="input-group">
+                                        <select asp-for="TmsTruckRegisterId" class="form-control select2" id="TmsTruckRegisterId" required>
+                                            <option value="">-- Select Truck --</option>
+                                            @foreach (var truck in ViewBag.Trucks as List<TruckSystem.Models.TmsTruckRegister>)
+                                            {
+                                                <option value="@truck.Id" data-truck-number="@truck.TruckNo">@truck.TruckNo</option>
+                                            }
+                                        </select>
+                                        <span class="input-group-btn">
+                                            <button type="button" class="btn btn-info" id="scanTruckBtn">
+                                                <i class="fa fa-camera"></i> Scan Plate
+                                            </button>
+                                        </span>
+                                    </div>
+                                    <span asp-validation-for="TmsTruckRegisterId" class="text-danger"></span>
+                                </div>
+
+                                <!-- Driver -->
+                                <div class="form-group">
+                                    <label asp-for="TmsDriverRegistrationId">Driver</label>
+                                    <select asp-for="TmsDriverRegistrationId" class="form-control select2">
+                                        <option value="">-- Select Driver --</option>
+                                        @foreach (var driver in ViewBag.Drivers as List<TruckSystem.Models.TmsDriverRegistration>)
+                                        {
+                                            <option value="@driver.Id">@driver.FirstName @driver.LastName</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <!-- Terminal -->
+                                @if (isAdmin)
+                                {
+                                    <div class="form-group">
+                                        <label asp-for="UnitId">Terminal</label>
+                                        <select asp-for="UnitId" class="form-control select2">
+                                            <option value="">-- Select Terminal --</option>
+                                            @foreach (var terminal in ViewBag.Terminals as List<TruckSystem.Models.Unit>)
+                                            {
+                                                <option value="@terminal.UnitID">@terminal.UnitName</option>
+                                            }
+                                        </select>
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Right Column -->
+                            <div class="col-md-6">
+                                <!-- Gate In Date -->
+                                <div class="form-group">
+                                    <label asp-for="DateArrival">Gate In Date</label>
+                                    <input type="datetime-local" asp-for="DateArrival" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                                </div>
+
+                                <!-- Interchange -->
+                                <div class="form-group">
+                                    <label asp-for="InterchangeNo">Interchange No.</label>
+                                    <input asp-for="InterchangeNo" class="form-control" placeholder="Enter interchange number" />
+                                </div>
+
+                                <!-- Camera/Image Capture -->
+                                <div class="form-group">
+                                    <label>Truck Plate Image (Camera or Upload)</label>
+                                    <div class="panel panel-default">
+                                        <div class="panel-body text-center" style="min-height: 200px;">
+                                            <img id="truckImagePreview" src="#" alt="Truck image preview" style="max-width: 100%; display: none;" />
+                                            <div id="noImageMessage" class="text-muted">No image captured</div>
+                                        </div>
+                                        <div class="panel-footer">
+                                            <video id="camera" width="100%" autoplay playsinline style="display: none;"></video>
+                                            <canvas id="canvas" style="display:none;"></canvas>
+                                            <div class="btn-group btn-group-justified">
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-default" id="startCameraBtn">
+                                                        <i class="fa fa-video"></i> Start Camera
+                                                    </button>
+                                                </div>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-default" id="captureImageBtn" disabled>
+                                                        <i class="fa fa-camera"></i> Capture
+                                                    </button>
+                                                </div>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-default" id="uploadImageBtn">
+                                                        <i class="fa fa-upload"></i> Upload
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <!-- Input names must match controller -->
+                                            <input type="file" name="TruckImage" id="TruckImage" accept="image/*" style="display: none;" />
+                                            <input type="hidden" name="CapturedImageBase64" id="CapturedImageBase64" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Create Entry</button>
+                        <a asp-action="Index" class="btn btn-default"><i class="fa fa-arrow-left"></i> Back</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Help Modal -->
+<div class="modal fade" id="scanHelpModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h4 class="modal-title">Truck Scanning Help</h4></div>
+            <div class="modal-body">
+                <p>1. Start your camera.</p>
+                <p>2. Capture a clear image of the truck number plate.</p>
+                <p>3. The system will attempt to auto-detect the truck number.</p>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" data-dismiss="modal">Close</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('.select2').select2({ width: '100%' });
+
+            const video = document.getElementById('camera');
+            const canvas = document.getElementById('canvas');
+            const preview = document.getElementById('truckImagePreview');
+            const noImageMessage = document.getElementById('noImageMessage');
+            const hiddenInput = document.getElementById('CapturedImageBase64');
+            let stream = null;
+
+            $('#startCameraBtn').click(startCamera);
+            $('#captureImageBtn').click(captureImage);
+            $('#uploadImageBtn').click(() => $('#TruckImage').click());
+            $('#TruckImage').change(handleFileUpload);
+            $('#scanTruckBtn').click(() => stream ? captureImage() : startCamera());
+
+            function startCamera() {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(s => {
+                    stream = s;
+                    video.srcObject = s;
+                    video.play();
+                    video.style.display = 'block';
+                    $('#captureImageBtn').prop('disabled', false);
+                });
+            }
+
+            function captureImage() {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = canvas.toDataURL('image/jpeg');
+                preview.src = imageData;
+                preview.style.display = 'block';
+                noImageMessage.style.display = 'none';
+                hiddenInput.value = imageData;
+                recognizeText(imageData);
+                stopCamera();
+            }
+
+            function stopCamera() {
+                if (stream) {
+                    stream.getTracks().forEach(t => t.stop());
+                    stream = null;
+                    video.style.display = 'none';
+                    $('#captureImageBtn').prop('disabled', true);
+                }
+            }
+
+            function handleFileUpload(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (evt) {
+                        const imageData = evt.target.result;
+                        preview.src = imageData;
+                        preview.style.display = 'block';
+                        noImageMessage.style.display = 'none';
+                        hiddenInput.value = imageData;
+                        recognizeText(imageData);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            function recognizeText(image) {
+                $('#scanTruckBtn').html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+                Tesseract.recognize(image, 'eng', {
+                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'
+                }).then(({ data: { text } }) => {
+                    let plate = text.replace(/\s+/g, '').trim().toUpperCase();
+                    // ✅ Place this line here
+                    console.log("OCR Output:", plate);
+
+                    matchTruck(plate);
+                }).catch(() => {
+                    $('#scanTruckBtn').html('<i class="fa fa-camera"></i> Scan Plate');
+                });
+            }
+
+            function matchTruck(plate) {
+                $('#scanTruckBtn').html('<i class="fa fa-camera"></i> Scan Plate');
+                const match = $(`#TmsTruckRegisterId option[data-truck-number="${plate}"]`);
+                if (match.length) {
+                    $('#TmsTruckRegisterId').val(match.val()).trigger('change');
+                } else {
+                    alert("Could not match detected plate. Please select manually.");
+                }
+            }
+
+            $(window).on('beforeunload', stopCamera);
+        });
+    </script>
+}

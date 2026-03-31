@@ -1,0 +1,131 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model RegisterViewModel
+@{
+    var userName = User.Identity.Name;
+    //  var UserDetails = Db.Staffs.Where(i => i.StaffNo == userName).FirstOrDefault();
+    ///var Staff = Db.Staffs.Where(i => i.IsDeleted == false&&i.UnitID==UserDetails.UnitID).ToList();
+    var Roles = Db.Roles.Where(i=>i.Name!="Super Admin").ToList();
+    var Units = Db.Units.Where(i => i.IsDeleted == false).ToList();
+
+    if (User.IsInRole("Super Admin"))
+    {
+        //    Staff = Db.Staffs.Where(i => i.IsDeleted == false).ToList();
+        Roles = Db.Roles.ToList();
+    }
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" onclick="refreshPage();" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add New User</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddNewUser" role="form" method="post" enctype="multipart/form-data" asp-controller="Account" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Enter Username</Label>
+                    <input asp-for="UserName" id="txtAdduser" class="form-control" placeholder="h0000000" />
+
+
+                    <span asp-validation-for="UserName" class="text-red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Enter First Name</Label>
+                    <input asp-for="FirstName" id="txtFirstName" class="form-control" placeholder="Adam" />
+
+
+                    <span asp-validation-for="FirstName" class="text-red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Last Name</Label>
+                    <input asp-for="LastName" id="txtLastName" class="form-control" placeholder="Smith" />
+
+
+                    <span asp-validation-for="LastName" class="text-red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Location</Label>
+                    <select asp-for="Location" id="ddlocation" class="form-control">
+                        <option Value="">----Select Location----</option>
+                        @{
+                            foreach (var a in Units)
+
+                            {
+                                <option value="@a.UnitID">@a.UnitName</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="Location" class="text-red"></span>
+
+
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Role</Label>
+                    <select asp-for="Roles" id="ddRoles" class="form-control">
+                        <option Value="">----Select Role----</option>
+                        @{
+                            foreach (var a in Roles)
+
+                            {
+                                <option value="@a.Name">@a.Name</option>
+                            }
+                        }
+                    </select>
+                    <span asp-validation-for="Roles" class="text-red"></span>
+
+
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Email Address</Label>
+                    <input asp-for="EmailAddress" id="ddRoles" class="form-control" placeholder="service@ghanaports.net" />
+
+
+                    <span asp-validation-for="EmailAddress" class="text-red"></span>
+
+
+                </div>
+            </div>
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" onclick="refreshPage();" asp-action="" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>

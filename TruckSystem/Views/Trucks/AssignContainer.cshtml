@@ -1,0 +1,176 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model AssignContainerViewModel
+@{
+    int TruckId = ViewBag.Truck;
+    var userName = User.Identity.Name;
+    var getUserInfo = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    string ContainerNo = ViewBag.containerNo;
+    var TruckDetails = Db.Trucks.Where(i => i.TruckId == TruckId && i.status == false && i.IsDeleted == false).FirstOrDefault(); ;
+    var ContainerDetails = Db.ContainerDetails.Where(i => i.IsDeleted == false /*&& i.status == false*/).Include(i => i.CreatedBy)/*.Include(i => i.Unit)*/.ToList();
+    var getAssignContainers = Db.Assignments.Where(i => i.TruckId == TruckId && i.Truck.status == false).Include(i => i.Truck).Include(i => i.ContainerDetail).ToList();
+    if (TruckId > 0)
+    {
+        TruckDetails = Db.Trucks.Where(i => i.TruckId == TruckId && i.status == false && i.IsDeleted == false).FirstOrDefault();
+        var containers = Db.ContainerDetails.Where(i => i.IsDeleted == false).Include(i => i.CreatedBy)/*.Include(i => i.Unit)*/.ToList();
+    }
+    if (ContainerNo == "")
+    {
+
+    }
+    else
+    {
+        ContainerDetails = Db.ContainerDetails.Where(i => i.IsDeleted == false /*&& i.status == false && i.UnitID == getUserInfo.Location*/ && i.ContainerNo==ContainerNo).Include(i => i.CreatedBy)/*.Include(i => i.Unit)*/.ToList();
+    }
+}
+
+
+<section class="content-header">
+    <h1>
+        Assiagn Containers To Trucks @TruckDetails.TruckNo
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Trucks</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <form asp-action="SearchContainer" role="form" method="post" enctype="multipart/form-data" asp-controller="Trucks" eval="CloseForm(data,$ajaxTarget,XHR)">
+                        <div class="row col-lg-12" style="margin-bottom:10px;">
+                            <input asp-for="TruckID" type="hidden" value="@TruckId" />
+                            <span asp-validation-for="ContainerNo" class=" danger" style="color:red"></span>
+                            <Label class="label label-primary" Text="">Enter Container Number</Label>
+                            <div class="col-md-6 input-group">
+                                <input asp-for="ContainerNo" type="text" class="form-control" placeholder="CBNM12457896" />
+
+                                <span class="input-group-btn">
+                                    <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                                </span>
+
+                            </div>
+
+                        </div>
+                    </form>
+                    @{
+                        if (ContainerNo != null)
+                        {
+
+
+
+                            <table id="" class="table table-bordered table-striped">
+                                <thead>
+                                    <tr style="font-size:12px;">
+                                        <th>No</th>
+                                        <th>Container No</th>
+                                        <th>Size</th>
+                                        <th>Arrival Date</th>
+                                        <th>#</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+
+                                    @{ var counter = 1;
+                                        foreach (var u in ContainerDetails)
+                                        {
+                                            <tr style="font-size:12px;">
+                                                <td>@counter</td>
+                                                <td>@u.ContainerNo</td>
+                                                <td>@u.size</td>
+                                                <td>@u.DateArrival.ToString("dd MMM, yyyy HH:mm")</td>
+                                                <td>
+                                                    <a title=" Add Container" asp-action="AddContainer" asp-route-Id="@u.ContainerID" asp-route-TId="@TruckId" asp asp-controller="Trucks" class="btn btn-primary btn-sm pull-left" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent"><i class="fa fa-plus-circle"></i> Add</a>
+                                                </td>
+                                            </tr>
+                                            counter++;
+                                        }
+                                    }
+                                </tbody>
+
+
+                            </table>
+                        }
+                    }
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Container No</th>
+                                <th>Size</th>
+                                <th>Loading Status</th>
+                                <th>Date Added</th>
+                                <th>Added By</th>
+                                <th>Location</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var counter1 = 1;
+                                foreach (var u in getAssignContainers)
+                                {
+                                    <tr style="font-size:12px;">
+                                        <td>@counter1</td>
+                                        <td>@u.ContainerDetail.ContainerNo</td>
+                                        <td>@u.ContainerDetail.size</td>
+                                        <td>@u.ContainerLoadingSatus</td>
+
+                                        <td>@u.DateLoaded.ToString("dd MMM, yyyy hh:mm")</td>
+                                        <td>@u.CreatedBy.FirstName</td>
+                                        <td></td>
+                                        <td>
+                                            <span class="">
+                                                <a title="Delete" asp-action="DeleteAssignment" asp-route-Id="@u.AssignmentID" asp-controller="Trucks" class="btn btn-danger btn-xs" onclick="Confirm_Delete();">
+                                                    <i class="fa fa-remove"></i>
+                                                </a>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    counter1++;
+                                }
+                            }
+                        </tbody>
+
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+
+<script>
+    function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+
+    function Confirm_Action(event) {
+        if (confirm('Do You Want to Perform This Task') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");
+</script>

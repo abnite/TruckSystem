@@ -1,0 +1,57 @@
+﻿@model WaiverViewModel
+
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Waiver</h4>
+    </div>
+    <div class="modal-body">
+        <form asp-action="AddWaiver" method="post" asp-controller="Waiver">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary">Truck No :</Label>
+                    <input type="text" readonly class="form-control" value="@Model.TruckNo" />
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary">Days Spent</Label>
+                    <input type="text" class="form-control" readonly value="@Model.DaysSpent" />
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary">Days Payable</Label>
+                    <input type="text" class="form-control" readonly value="@Model.PayableDays" />
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary">Waive Days</Label>
+                    <input asp-for="WaivedDays" type="number" min="1" class="form-control" />
+                    <span asp-validation-for="WaivedDays" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary">Reason</Label>
+                    <textarea asp-for="Reason" class="form-control"></textarea>
+                    <span asp-validation-for="Reason" class="text-danger"></span>
+                </div>
+            </div>
+            <input type="hidden" asp-for="TruckEntryId" />
+            <input type="hidden" asp-for="WaitingID" />
+            
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button id="btnUnitSubmit" class="btn btn-primary btn-sm pull-right">Submit</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="modal-footer">
+        <button type="button" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>

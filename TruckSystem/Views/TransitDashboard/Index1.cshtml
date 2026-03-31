@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Live Trucks in Transit";
+    Layout = "_Layout";
+}
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1><i class="fas fa-truck-moving"></i> Live Trucks in Transit</h1>
+        <div class="dashboard-controls">
+            <span class="last-updated">Last Updated: <span id="lastUpdated">@DateTime.Now.ToString("g")</span></span>
+            <span class="refresh-timer">Auto-refresh in: <span id="refreshTimer">10:00</span></span>
+        </div>
+    </div>
+
+    <div class="dashboard-summary">
+        <div class="summary-card total">
+            <h3>Total in Transit</h3>
+            <div class="value" id="totalCount">0</div>
+        </div>
+        <div class="summary-card ontime">
+            <h3>On Time</h3>
+            <div class="value" id="ontimeCount">0</div>
+        </div>
+        <div class="summary-card delayed">
+            <h3>Delayed</h3>
+            <div class="value" id="delayedCount">0</div>
+        </div>
+        <div class="summary-card unconfigured">
+            <h3>Unconfigured</h3>
+            <div class="value" id="unconfiguredCount">0</div>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+        <div class="transit-map-container">
+            <div id="transitMap" style="height: 100%;"></div>
+        </div>
+        <div class="transit-list-container">
+            <table class="transit-table">
+                <thead>
+                    <tr>
+                        <th>Truck</th>
+                        <th>Driver</th>
+                        <th>From → To</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Delay</th>
+                    </tr>
+                </thead>
+                <tbody id="transitTableBody">
+                    <!-- Data will be loaded via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+    <link rel="stylesheet" href="~/css/transit-dashboard.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="~/js/signalr/dist/browser/signalr.js"></script>
+    <script src="~/js/transit-dashboard.js"></script>
+}

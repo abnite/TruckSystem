@@ -1,0 +1,60 @@
+@model TmsAddInterchangeModel
+
+<form id="interchangeForm" asp-action="AddInterchange" method="post">
+    <input type="hidden" asp-for="TruckId" />
+    
+    <div class="form-group">
+        <label asp-for="Destination"></label>
+        <input asp-for="Destination" class="form-control" />
+        <span asp-validation-for="Destination" class="text-danger"></span>
+    </div>
+    
+    <div class="form-group">
+        <label asp-for="TruckBackNo"></label>
+        <input asp-for="TruckBackNo" class="form-control" />
+        <span asp-validation-for="TruckBackNo" class="text-danger"></span>
+    </div>
+    
+    <div class="form-group">
+        <label asp-for="DriversPhoneNo"></label>
+        <input asp-for="DriversPhoneNo" class="form-control" />
+        <span asp-validation-for="DriversPhoneNo" class="text-danger"></span>
+    </div>
+    
+    <div class="form-group">
+        <label asp-for="SealNo"></label>
+        <input asp-for="SealNo" class="form-control" />
+        <span asp-validation-for="SealNo" class="text-danger"></span>
+    </div>
+    
+    <div class="form-group">
+        <label asp-for="ShippingLineReferenceNo"></label>
+        <input asp-for="ShippingLineReferenceNo" class="form-control" />
+        <span asp-validation-for="ShippingLineReferenceNo" class="text-danger"></span>
+    </div>
+    
+    <!-- Dynamic fields for BL/DN Numbers, Goods, Agencies -->
+    <div class="form-group">
+        <label>BL Numbers</label>
+        <div id="blNumbersContainer">
+            @for (int i = 0; i < Model.BLNumbers.Count; i++)
+            {
+                <input name="BLNumbers" value="@Model.BLNumbers[i]" class="form-control mb-2" />
+            }
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="addBlNumberField()">Add BL Number</button>
+    </div>
+    
+    <!-- Similar sections for DONumbers, GoodsDescriptions, AgencyNames -->
+    
+    <div class="form-group text-right">
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </div>
+</form>
+
+<script>
+    function addBlNumberField() {
+        $('#blNumbersContainer').append('<input name="BLNumbers" class="form-control mb-2" />');
+    }
+    // Similar functions for other dynamic fields
+</script>

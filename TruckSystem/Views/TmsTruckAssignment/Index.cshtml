@@ -1,0 +1,227 @@
+@model TruckSystem.ApplicationClass.PaginatedList<TmsTruckDailyAssignment>
+
+@{
+    ViewBag.Title = "Truck Assignments";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-truck"></i> Truck Assignments
+        <small>All assignments history</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title">Assignment History</h3>
+                    <div class="box-tools pull-right">
+                        <a asp-action="Create" class="btn btn-primary btn-sm">
+                            <i class="fa fa-plus"></i> New Assignment
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <!-- Filter Controls -->
+                    <!-- Filter Controls -->
+                    <div class="row" style="margin-bottom: 15px;">
+                        <div class="col-md-12">
+                            <form method="get" class="form-inline">
+                                <div class="form-group">
+                                    <div class="btn-group" role="group">
+                                        <button type="submit" name="filter" value="today"
+                                                class="btn btn-default @(ViewBag.Filter == "today" ? "active" : "")">
+                                            Today
+                                        </button>
+                                        <button type="submit" name="filter" value="all"
+                                                class="btn btn-default @(ViewBag.Filter == "all" ? "active" : "")">
+                                            All
+                                        </button>
+                                        <button type="button" id="resetBtn" class="btn btn-default">
+                                            Reset
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-left: 10px;">
+                                    <div class="input-group input-daterange">
+                                        <input type="date" class="form-control" name="fromDate"
+                                               value="@ViewBag.FromDate" placeholder="From Date">
+                                        <div class="input-group-addon">to</div>
+                                        <input type="date" class="form-control" name="toDate"
+                                               value="@ViewBag.ToDate" placeholder="To Date">
+                                        <div class="input-group-btn">
+                                            <button type="submit" name="filter" value="range"
+                                                    class="btn btn-info">
+                                                Filter
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Search Box -->
+                                <div class="form-group" style="margin-left: 10px;">
+                                    <input type="text" class="form-control" name="searchTerm"
+                                           placeholder="Search (Truck No, Terminal, Status)"
+                                           value="@ViewBag.SearchTerm" />
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa fa-search"></i> Search
+                                    </button>
+                                </div>
+
+                                <input type="hidden" name="pageIndex" value="1">
+                            </form>
+                        </div>
+                    </div>
+
+
+                    <!-- Assignment Table -->
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Truck No</th>
+                                <th>Terminal</th>
+                                <th>Assignment Date</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Assigned By</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr class="@(item.Status == AssignmentStatus.Active ? "success" : "")">
+                                    <td>@item.TmsTruckRegister?.TruckNo</td>
+                                    <td>@item.Unit?.UnitName</td>
+                                    <td>@item.AssignmentDate.ToString("dd-MMM-yyyy")</td>
+                                    <td>@item.ExpiryDate.ToString("dd-MMM-yyyy HH:mm")</td>
+                                    <td>
+                                        <span class="label label-@GetStatusClass(item.Status)">
+                                            @item.Status
+                                        </span>
+                                    </td>
+                                    <td>@item.AddedBy?.UserName</td>
+                                    <td>
+                                        @{
+                                            if (item.Status == AssignmentStatus.Active)
+                                            {
+                                                <a href="@Url.Action("Reassign", new { id = item.Id })"
+                                                   class="btn btn-sm btn-warning"
+                                                   title="Reassign Truck">
+                                                    <i class="fa fa-exchange"></i> Reassign
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="label label-danger">Expired</span>
+                                            }
+                                        }
+                                       
+                                    </td>
+                                    
+                                    
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <!-- Pagination -->
+                    <div class="text-center">
+                        <ul class="pagination">
+                            @if (Model.HasPreviousPage)
+                            {
+                                <li>
+                                    <a asp-action="Index" 
+                                       asp-route-filter="@ViewBag.Filter"
+                                       asp-route-fromDate="@ViewBag.FromDate"
+                                       asp-route-toDate="@ViewBag.ToDate"
+                                       asp-route-pageIndex="@(Model.PageIndex - 1)">
+                                        &laquo;
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="disabled"><span>&laquo;</span></li>
+                            }
+
+                            @for (var i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="@(i == Model.PageIndex ? "active" : "")">
+                                    <a asp-action="Index" 
+                                       asp-route-filter="@ViewBag.Filter"
+                                       asp-route-fromDate="@ViewBag.FromDate"
+                                       asp-route-toDate="@ViewBag.ToDate"
+                                       asp-route-pageIndex="@i">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+
+                            @if (Model.HasNextPage)
+                            {
+                                <li>
+                                    <a asp-action="Index" 
+                                       asp-route-filter="@ViewBag.Filter"
+                                       asp-route-fromDate="@ViewBag.FromDate"
+                                       asp-route-toDate="@ViewBag.ToDate"
+                                       asp-route-pageIndex="@(Model.PageIndex + 1)">
+                                        &raquo;
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="disabled"><span>&raquo;</span></li>
+                            }
+                        </ul>
+                        <p>Showing @Model.FirstItemOnPage to @Model.LastItemOnPage of @Model.TotalItems entries</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Reset button functionality
+            $('#resetBtn').click(function() {
+                window.location.href = '@Url.Action("Index")';
+            });
+
+            // Initialize date pickers if needed
+            $('.input-daterange input').each(function() {
+                $(this).datepicker({
+                    format: 'yyyy-mm-dd',
+                    autoclose: true
+                });
+            });
+        });
+    </script>
+}
+
+@functions {
+
+    string GetStatusClass(AssignmentStatus status)
+    {
+        switch (status)
+        {
+            case AssignmentStatus.Active:
+                return "success";
+            case AssignmentStatus.Expired:
+                return "warning";
+            case AssignmentStatus.Cancelled:
+                return "danger";
+            case AssignmentStatus.Completed:
+                return "info";
+            default:
+                return "default";
+        }
+    }
+
+}

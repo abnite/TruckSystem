@@ -1,0 +1,152 @@
+@model TmsExitTruck
+@{
+    ViewBag.Title = Model.Id == Guid.Empty ? "Add Destination" : "Edit Destination";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        @(Model.Id == Guid.Empty ? "Add" : "Edit") Destination for Truck @Model.TmsTruckEntry?.TmsTruckRegister?.TruckNo
+    </h1>
+</section>
+
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-body">
+            <form asp-action="SaveDestination" method="post" id="destinationForm">
+                <input type="hidden" asp-for="TmsTruckEntryId" />
+                @if (Model.Id != Guid.Empty)
+                {
+                    <input type="hidden" asp-for="Id" />
+                }
+
+               
+
+                <div class="form-group">
+                    <label>Destination Type</label>
+                    <select class="form-control" id="destinationType" name="DestinationType">
+                        <option value="">-- Select Destination Type --</option>
+                        <option value="InternalTransfer">Internal Transfer</option>
+                        <option value="DirectDelivery">Direct Delivery</option>
+                    </select>
+                    <span class="text-danger field-validation-valid" data-valmsg-for="DestinationType" data-valmsg-replace="true"></span>
+                </div>
+
+                <div class="form-group" id="terminalGroup" style="display: none;">
+                    <label>Terminal</label>
+                    <select id="terminalSelect" class="form-control">
+                        <option value="">-- Select Terminal --</option>
+                        @foreach (var terminal in ViewBag.Terminals)
+                        {
+                            <option value="@terminal.UnitName">@terminal.UnitName</option>
+                        }
+                    </select>
+                    <span class="text-danger field-validation-valid" data-valmsg-for="DestinationTerminal" data-valmsg-replace="true"></span>
+                </div>
+
+                <div class="form-group" id="directDestinationGroup" style="display: none;">
+                    <label>Destination</label>
+                    <input id="directInput" class="form-control" />
+                    <span class="text-danger field-validation-valid" data-valmsg-for="DirectDestination" data-valmsg-replace="true"></span>
+                </div>
+
+                <!-- Hidden fields for model binding -->
+                <input type="hidden" asp-for="DestinationTerminal" id="destinationTerminal" />
+                <input type="hidden" asp-for="DestinationTerminal" id="directDestinationHidden" />
+
+                <div class="form-group">
+                    <label asp-for="InterchangeNo">Interchange Number</label>
+                    <input asp-for="InterchangeNo" class="form-control" />
+                    <span asp-validation-for="InterchangeNo" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa fa-save"></i> Save Destination
+                    </button>
+                    <a asp-action="Details" asp-route-id="@Model.TmsTruckEntryId" class="btn btn-default">
+                        <i class="fa fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Handle empty truck checkbox
+            $('#isEmptyTruck').change(function() {
+                var isEmpty = $(this).is(':checked');
+                $('#isEmptyTruckHidden').val(isEmpty);
+                
+                if (isEmpty) {
+                    // Disable destination fields when truck is empty
+                    $('#destinationType').val('').prop('disabled', true);
+                    $('#terminalGroup, #directDestinationGroup').hide();
+                    $('#destinationTerminal, #directDestinationHidden').val('');
+                } else {
+                    // Enable destination fields
+                    $('#destinationType').prop('disabled', false).trigger('change');
+                }
+            }).trigger('change');
+
+            // Handle destination type change
+            $('#destinationType').change(function() {
+                var selectedType = $(this).val();
+                
+                $('#terminalGroup').hide();
+                $('#directDestinationGroup').hide();
+                
+                if (selectedType === 'InternalTransfer') {
+                    $('#terminalGroup').show();
+                } else if (selectedType === 'DirectDelivery') {
+                    $('#directDestinationGroup').show();
+                }
+                
+                $('#destinationTerminal').val('');
+                $('#directDestinationHidden').val('');
+            }).trigger('change');
+            
+            // Update hidden fields when values change
+            $('#terminalSelect').change(function() {
+                $('#destinationTerminal').val($(this).val());
+            });
+            
+            $('#directInput').on('input', function() {
+                var value = $(this).val();
+                $('#destinationTerminal').val(value);
+                $('#directDestinationHidden').val(value);
+            });
+            
+            // Form validation
+            $('#destinationForm').submit(function(e) {
+                var isEmpty = $('#isEmptyTruck').is(':checked');
+                var destType = $('#destinationType').val();
+                var isValid = true;
+                
+                if (!isEmpty) {
+                    if (!destType) {
+                        isValid = false;
+                        $('[data-valmsg-for="DestinationType"]').text('Please select a destination type');
+                    }
+                    
+                    if (destType === 'InternalTransfer' && !$('#terminalSelect').val()) {
+                        isValid = false;
+                        $('[data-valmsg-for="DestinationTerminal"]').text('Please select a terminal');
+                    }
+                    
+                    if (destType === 'DirectDelivery' && !$('#directInput').val()) {
+                        isValid = false;
+                        $('[data-valmsg-for="DirectDestination"]').text('Please enter a destination');
+                    }
+                }
+                
+                if (!isValid) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+}

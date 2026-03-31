@@ -1,0 +1,19 @@
+
+@{
+    ViewData["Title"] = "Manual Service run";
+    Layout = "_Layout";
+}
+<h2>Maintenance</h2>
+
+@if (TempData["Status"] != null)
+{
+    <div class="alert alert-info">@TempData["Status"]</div>
+}
+
+<form asp-action="RunExitProcessor" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-primary">
+        Run Exit Processor Now
+    </button>
+</form>
+

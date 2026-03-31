@@ -1,0 +1,91 @@
+@model TruckSystem.ViewModels.TmsReportsViewModels.TmsTruckEntryActivitiesViewModel
+
+<section class="content-header">
+    <h1>
+        Activities for Truck @Model.TruckNumber
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">All Activities</h3>
+                    <div class="box-tools">
+                        <a asp-action="TmsTruckDetails" asp-route-id="@Model.EntryId" class="btn btn-default">
+                            <i class="fa fa-arrow-left"></i> Back to Details
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    @if (Model.Activities.Any())
+                    {
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Activity Type</th>
+                                    <th>Date/Time</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var activity in Model.Activities)
+                                {
+                                    <tr>
+                                        <td>@activity.ActivityType</td>
+                                        <td>@activity.ActivityDateTime.ToString("g")</td>
+                                        <td>@activity.Unit?.UnitName</td>
+                                        <td><span class="label label-@GetActivityStatusLabelClass(activity.Status.ToString())">@activity.Status</span></td>
+                                        <td>@activity.Notes</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        
+                        <div class="text-center">
+                            <ul class="pagination">
+                                @if (Model.Activities.HasPreviousPage)
+                                {
+                                    <li><a asp-action="Activities" asp-route-entryId="@Model.EntryId" asp-route-page="@(Model.Activities.PageIndex - 1)">«</a></li>
+                                }
+                                
+                                @for (var i = 1; i <= Model.Activities.TotalPages; i++)
+                                {
+                                    <li class="@(i == Model.Activities.PageIndex ? "active" : "")">
+                                        <a asp-action="Activities" asp-route-entryId="@Model.EntryId" asp-route-page="@i">@i</a>
+                                    </li>
+                                }
+                                
+                                @if (Model.Activities.HasNextPage)
+                                {
+                                    <li><a asp-action="Activities" asp-route-entryId="@Model.EntryId" asp-route-page="@(Model.Activities.PageIndex + 1)">»</a></li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">No activities found for this truck entry.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@functions {
+    public string GetActivityStatusLabelClass(string status)
+    {
+        switch (status)
+        {
+            case "InProgress": return "info";
+            case "Completed": return "success";
+            case "Cancelled": return "danger";
+            case "OnHold": return "warning";
+            default: return "default";
+        }
+    }
+}

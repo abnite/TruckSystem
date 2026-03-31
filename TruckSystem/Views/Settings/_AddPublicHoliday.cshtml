@@ -1,0 +1,57 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model PublicHoliday
+
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add New Recipient</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddPublicHoliday" role="form" method="post" enctype="multipart/form-data" asp-controller="Settings" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Public Holiday</Label>
+                    <input asp-for="PublicHolidayName" type="text" class="form-control" placeholder="New year" />
+                    <span asp-validation-for="PublicHolidayName" class=" danger" style="color:red"></span>
+                </div>
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Date</Label>
+                    <input asp-for="PublicHolidayDate" type="date" class="form-control" placeholder="dd/mm/yyyy" />
+                    <span asp-validation-for="PublicHolidayDate" class=" danger" style="color:red"></span>
+                </div>
+                
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage(){
+            window.location.reload(1);
+        }
+
+
+</script>
+
+

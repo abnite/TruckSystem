@@ -1,0 +1,71 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model WaitingArea
+@{
+    DateTime today = DateTime.UtcNow;
+    var newToday = today.ToString("yyyy-MM-dd hh:mm");
+    int driverID = ViewBag.DriverID;
+    int TruckEntryID= ViewBag.TruckEntryID;
+    var GetTrucks = Db.TruckRegisters.Where(i=>i.IsDeleted==false).ToList();
+    var GetDriver = Db.Drivers.Where(i => i.IsDeleted == false).ToList();
+    var getDriver = Db.Drivers.Where(i => i.DriverID == driverID).FirstOrDefault();
+    //var getTruck= Db.TruckRegisters.Where(i => i.TruckID == TruckID).FirstOrDefault();
+    var getTruckEntry=Db.TruckEntries.Where(i=>i.TruckEntryId==TruckEntryID).Include(i => i.CreatedBy).Include(i => i.Unit).Include(i => i.TruckRegister).Include(i => i.Driver).FirstOrDefault();
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Truck Entry</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddWaitingEntryDate" role="form" method="post" enctype="multipart/form-data" asp-controller="TruckEntry" eval="CloseForm(data,$ajaxTarget,XHR)">
+        
+           
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Entry Date</Label>
+                   
+                    <input asp-for="EntryDate" min="1/1/2020" value="@newToday" type="datetime-local" class="form-control" />
+                    <span asp-validation-for="EntryDate" class=" danger" style="color:red"></span>
+                   
+                </div>
+                <input asp-for="TruckEntryId" type="hidden" value="@TruckEntryID" />
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>
+

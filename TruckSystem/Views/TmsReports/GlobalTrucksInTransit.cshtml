@@ -1,0 +1,189 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@using Org.BouncyCastle.Asn1.Ocsp
+@model TruckSystem.ApplicationClass.PaginatedList<TruckSystem.ViewModels.TmsReportsViewModels.GlobalTransitViewModel>
+
+@{
+    ViewBag.Title = "Global Transit Report";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-globe"></i> @ViewBag.Title
+        <small>All active transits across terminals</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header with-border">
+            <h3 class="box-title">Current Transits</h3>
+            <div class="box-tools">
+                <form asp-action="GlobalTrucksInTransit" method="get" class="form-inline">
+                    <input type="text" name="searchString" class="form-control" 
+                           placeholder="Search..." value="@ViewData["CurrentFilter"]" style="width: 200px;" />
+
+                    <select name="terminalFilter" class="form-control ml-2">
+                        <option value="">All Terminals</option>
+                        @foreach (var terminal in ViewBag.Terminals)
+                        {
+                            <option value="@terminal" 
+                                    selected="@(terminal == ViewData["TerminalFilter"]?.ToString())">
+                                @terminal
+                            </option>
+                        }
+                    </select>
+
+                    <select name="statusFilter" class="form-control ml-2">
+                        <option value="">All Statuses</option>
+                        <option value="ontime" >On Time</option>
+                        <option value="delayed">Delayed</option>
+                        <option value="unconfigured">Unconfigured</option>
+                    </select>
+
+                    <button type="submit" class="btn btn-primary ml-2">
+                        <i class="fa fa-filter"></i> Apply
+                    </button>
+                    <a asp-action="GlobalTrucksInTransit" class="btn btn-secondary ml-2">
+                        <i class="fa fa-refresh"></i> Reset
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <div class="box-body table-responsive">
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info text-center">
+                    <h4><i class="icon fa fa-info"></i> No trucks in transit!</h4>
+                    <p>
+                        @if (!string.IsNullOrEmpty(ViewData["TerminalFilter"]?.ToString()) || 
+                             !string.IsNullOrEmpty(ViewData["StatusFilter"]?.ToString()))
+                        {
+                            
+                            <span> No trucks match your filter criteria. </span>
+                        }
+                        else
+                        {
+                            <span> All trucks have reached their destinations. </span>
+                        }
+                    </p>
+                </div>
+            }
+            else
+            {
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>Truck No</th>
+                            <th>Driver</th>
+                            <th>Interchange No</th>
+                            <th>From Terminal</th>
+                            <th>To Terminal</th>
+                            <th>Departure Time</th>
+                            <th>Transit Time</th>
+                            <th>Expected Time</th>
+                            <th>Difference</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.TruckNo</td>
+                                <td>@item.DriverName</td>
+                                <td>@item.InterchangeNo</td>
+                                <td>@item.DepartureTerminal</td>
+                                <td>@item.DestinationTerminal</td>
+                                <td>@item.DepartureTime.ToString("g")</td>
+                                <td>
+                                    @{
+                                        if (item.TransitTime.TotalDays >= 1)
+                                        {
+                                            <span>@($"{Math.Floor(item.TransitTime.TotalDays)}d {item.TransitTime.Hours:00}h {item.TransitTime.Minutes:00}m")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@($"{item.TransitTime.Hours:00}h {item.TransitTime.Minutes:00}m")</span>
+                                        }
+                                    }
+                                </td>
+                                <td>@item.ExpectedDuration</td>
+                                <td>@item.TimeDifference</td>
+                                <td>
+                                    <span class="label label-@item.StatusClass">
+                                        @item.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("CheckArrivalStatus", new { interchangeNo = item.InterchangeNo })" 
+                                       class="btn btn-xs btn-info" title="Check Arrival">
+                                        <i class="fa fa-search"></i>
+                                    </a>
+                                    @if (item.Status == "Delayed")
+                                    {
+                                        <button class="btn btn-xs btn-warning" 
+                                                title="Send Alert"
+                                                onclick="sendDelayAlert('@item.TruckNo', '@item.InterchangeNo')">
+                                            <i class="fa fa-bell"></i>
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        <div class="box-footer clearfix">
+            <div class="pagination-container text-right">
+                <ul class="pagination pagination-sm no-margin">
+                    <li class="@(Model.HasPreviousPage ? "" : "disabled")">
+                        <a asp-action="GlobalTrucksInTransit" asp-route-pageNumber="@(Model.PageIndex - 1)">&laquo;</a>
+                    </li>
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="@(i == Model.PageIndex ? "active" : "")">
+                            <a asp-action="GlobalTrucksInTransit" asp-route-pageNumber="@i">@i</a>
+                        </li>
+                    }
+                    <li class="@(Model.HasNextPage ? "" : "disabled")">
+                        <a asp-action="GlobalTrucksInTransit" asp-route-pageNumber="@(Model.PageIndex + 1)">&raquo;</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="pull-left mt-2">
+                Showing @Model.FirstItemOnPage to @Model.LastItemOnPage of @Model.TotalItems entries
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        async function sendDelayAlert(truckNo, interchangeNo) {
+            if (confirm(`Send delay alert for truck ${truckNo} (Interchange: ${interchangeNo})?`)) {
+                try {
+                    const response = await fetch('@Url.Action("SendDelayAlert")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ truckNo, interchangeNo })
+                    });
+
+                    if (response.ok) {
+                        toastr.success('Delay alert sent successfully');
+                    } else {
+                        toastr.error('Failed to send alert');
+                    }
+                } catch (error) {
+                    toastr.error('An error occurred while sending the alert');
+                }
+            }
+        }
+    </script>
+}

@@ -1,0 +1,129 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model Waiver
+@{
+    int TruckId = ViewBag.TruckId;
+    int WaitingID = ViewBag.WaitingID;
+    var TruckDetails =await Db.TruckEntries.Where(i => i.TruckEntryId == TruckId && i.status == false).Include(i => i.TruckRegister).Include(i => i.Unit).FirstOrDefaultAsync();
+    var getTruckDetails =await Db.TruckRegisters.Where(i => i.TruckID == TruckDetails.TruckID).FirstOrDefaultAsync();
+    var getWaitingDetails =await Db.WaitingAreas.Where(i => i.WaitingID == WaitingID && i.ExitDate == null).FirstOrDefaultAsync();
+    var countTruckWaitingntry =await Db.WaitingAreas.Where(i => i.TruckEntryId == TruckId && i.ExitDate != null).ToListAsync();
+    var getfreeDays = TruckDetails.Unit.UnitFreeDays;
+
+    var getHolidays =await Db.publicHolidays.Where(i => i.IsDeleted == false).Select(i => i.PublicHolidayDate).ToListAsync();
+
+    DateTime StartDate = (getWaitingDetails.EntryDate).Date;
+    DateTime EndDate = (DateTime.UtcNow).Date;
+
+    double days = (EndDate - StartDate).Days;
+    int countDays = 0;
+    double payableDays = 0;
+    foreach (var c in countTruckWaitingntry)
+    {
+        countDays += c.DaysSpent;
+    }
+
+    if (countDays >= getfreeDays)
+    {
+        getfreeDays = 0;
+    }
+
+    var DataHelper = new GenerateClass(Db);
+    int PayableNight = await DataHelper.GetNumberOfNights(StartDate, EndDate);
+    /* TimeSpan ts = new TimeSpan(1, 0, 0, 0);
+     // TimeSpan dt3 = (EndDate - StartDate) + ts;
+     TimeSpan dt3 = (EndDate - StartDate);
+     int countAllDays = 0;
+
+     for (int i = 1; i <= dt3.Days; i++)
+     {
+         StartDate = StartDate.Add(ts);
+         if (StartDate.DayOfWeek != DayOfWeek.Sunday && !getHolidays.Result.Contains(StartDate))
+         {
+             countAllDays++;
+         }
+     }*/
+
+    ////////////////////////////////////////////
+
+    // payableDays = days - getfreeDays;
+
+    payableDays = PayableNight - getfreeDays;
+
+
+    if (payableDays <= 0)
+    {
+        payableDays = 0;
+    }
+}
+
+}
+
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Waiver</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddWaiver" role="form" method="post" enctype="multipart/form-data" asp-controller="Waiver" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Truck No :</Label>
+                    <input type="text" readonly class="form-control" value="@TruckDetails.TruckRegister.TruckNo" placeholder="GT 6765 20" />
+
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Days Spent</Label>
+                    <input type="text" class="form-control" readonly value="@days" placeholder="0" />
+
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Days Payable</Label>
+                    <input type="text" class="form-control" readonly value="@payableDays" placeholder="0" />
+
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Waive Days</Label>
+                    <input asp-for="WaivedDays" type="number" min="1" oninput="this.value = !!this.value && Math.abs(this.value) >= 1 ? Math.abs(this.value) : null" class="form-control" placeholder="4" />
+                    <span asp-validation-for="WaivedDays" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Reason</Label>
+                    <textarea asp-for="Reason" class="form-control"></textarea>
+                    <span asp-validation-for="Reason" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+
+                    <input asp-for="TruckEntryId" type="hidden" value="@TruckDetails.TruckEntryId" class="form-control" placeholder="GT 6765 20" />
+                    <span asp-validation-for="TruckEntryId" class=" danger" style="color:red"></span>
+                    <input asp-for="WaitingID" type="hidden" value="@getWaitingDetails.WaitingID" />
+                    <span asp-validation-for="WaitingID" class=" danger" style="color:red"></span>
+                </div>
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>

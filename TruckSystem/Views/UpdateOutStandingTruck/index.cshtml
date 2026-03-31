@@ -1,0 +1,105 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model UpdateOutstandingTruckViewModel
+
+@{
+
+}
+
+<section class="content-header">
+    <h1>
+        Update or Clear
+        <small>OutStanding </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Outstanding</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="col-md-6">
+                        <form asp-action="UpdateUsingDate" role="form" method="post" enctype="multipart/form-data" asp-controller="UpdateOutStandingTruck" eval="CloseForm(data,$ajaxTarget,XHR)">
+                               
+                            <div class="row">
+                                 
+                                <div class="col-lg-12 form-inline">
+
+                                    <input asp-for="StartDate" type="date" class="form-control" placeholder="Select Date"/>
+                                    <span asp-validation-for="StartDate" class="danger" style="color:red"></span>
+                                    <button id="btnUnitSubmit" class="btn btn-primary btn-sm" text="Submit">Submit</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Clear All UnArrival Trucks</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="col-md-6">
+                       <form asp-action="ClearUnArriveTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="UpdateOutStandingTruck" eval="CloseForm(data,$ajaxTarget,XHR)">
+                               
+                           <div class="row">
+                                 
+                               <div class="col-lg-12 form-inline">
+
+                                   <input asp-for="StartDate" type="date" class="form-control" placeholder="Select Date"/>
+                                   <span asp-validation-for="StartDate" class="danger" style="color:red"></span>
+                                   <button class="btn btn-primary btn-sm" text="Submit">Submit</button>
+                               </div>
+                           </div>
+                              </form>
+                    </div>
+
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+<script>
+    function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");
+</script>

@@ -1,0 +1,321 @@
+@using OfficeOpenXml.FormulaParsing.Excel.Functions.Math
+@model TruckDriverRegistrationViewModel
+
+@{
+    ViewData["Title"] = "Truck and Driver Registration";
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1>Truck and Driver Registration</h1>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-building-o"></i> Truck Registration</h3>
+            <div class="box-tools pull-right">
+                <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                    <i class="fa fa-minus"></i>
+                </button>
+    
+            </div>
+        </div>
+        
+        <div class="box-body">
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <a title="Register New Truck" asp-action="AddTruck" asp-controller="TruckRegister" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                        <i class="fa fa-plus-circle"></i> Add
+                    </a>
+                </div>
+            </div>
+            <!-- Truck List Section -->
+            <div class="row mb-4">
+              <div class="col-md-12">
+                      <form method="get" action="@Url.Action("AllTruckDriverRegistration", "TruckRegister")" class="form-inline">
+                          <input type="hidden" name="driverPageIndex" value="@Model.DriverPageIndex" />
+                          <input type="text" class="form-control mr-2" name="truckSearch" value="@Model.TruckSearch" placeholder="Search trucks...">
+                          <button type="submit" class="btn btn-primary mr-2">Search</button>
+                          @if (!string.IsNullOrEmpty(Model.TruckSearch))
+                          {
+                              <a href="@Url.Action("DownloadTruckExcel", "TruckRegister", new { search = Model.TruckSearch })" class="btn btn-success">Download Excel</a>
+                          }
+                          else
+                          {
+                              <a href="@Url.Action("DownloadTruckExcel", "TruckRegister")" class="btn btn-success">Download Excel</a>
+                          }
+                      </form>
+                  </div>
+                <!--<div class="col-md-4 text-left">
+                    @if (!string.IsNullOrEmpty(Model.TruckSearch))
+                    {
+                        <a href="@Url.Action("DownloadTruckExcel", "TruckRegister", new { search = Model.TruckSearch })" class="btn btn-success">Download Excel</a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("DownloadTruckExcel", "TruckRegister")" class="btn btn-success">Download Excel</a>
+                    }
+                </div>-->
+            </div>
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <h5>Showing total records: @Model.TruckTotalCount</h5>
+                </div>
+            </div>
+            
+
+           
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="bg-primary">
+                    <tr>
+                        <th>No</th>
+                        <th>Truck No</th>
+                        <th>Country</th>
+                        <th>Axle Type</th>
+                        <th>Color</th>
+                        <th>Availability</th>
+                        <th>Location</th>
+                        <th>Date Created</th>
+                        <th>Created By</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @{
+                        var Unitcounter = 1;
+                        @foreach (var item in Model.TruckRegistrations.Items)
+                        {
+                            <tr style="font-size:12px;">
+                                <td>@Unitcounter</td>
+                                <td>@item.TruckNo?.ToUpper()</td>
+                                <td>@item.TruckCountryName?.ToUpper()</td>
+                                <td>@item.AxleType</td>
+                                <td>@item.Colour?.ToUpper()</td>
+                                <td class="@(item.IsAvailable ? " label-danger text-center" : " label-success text-center")">
+                                    @(item.IsAvailable ? "Not in terminal" : "Track in terminal")
+                                </td>
+                                <td><span class="label label-primary text-center">@item.TruckLocation</span></td>
+                                <td>@item.TruckDateCreated.ToString("dd MMM, yyyy").ToUpper()</td>
+                                <td>@item.TruckCreatedBy</td>
+                                <td>
+                                    <div class="btn-group pull-right">
+                                        <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                            Action <span class="caret"></span><span class="sr-only">Toggle Dropdown</span>
+                                        </button>
+                                        <ul class="dropdown-menu sm" role="menu">
+                                            <li><a asp-action="AddTruck" asp-route-Id="@item.TruckID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                            <li><a asp-action="DeleteRegistedTruck" asp-route-Id="@item.TruckID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                            @if (item.IsAvailable)
+                                            {
+                                                <li><a asp-action="EnterTerminalTruck" asp-route-Id="@item.TruckID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Enter Terminal</a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            Unitcounter++;
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+           <nav aria-label="Page navigation example">
+                          <ul class="pagination justify-content-center">
+                              @if (Model.TruckRegistrations.HasPreviousPage)
+                              {
+                                  <li class="page-item">
+                                      <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@(Model.TruckRegistrations.PageIndex - 1)" asp-route-driverPageIndex="@Model.DriverPageIndex" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">Previous</a>
+                                  </li>
+                              }
+          
+                              <li class="page-item @(Model.TruckRegistrations.PageIndex == 1 ? "active" : "")">
+                                  <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="1" asp-route-driverPageIndex="@Model.DriverPageIndex" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">1</a>
+                              </li>
+          
+                              @if (Model.TruckRegistrations.PageIndex > 3)
+                              {
+                                  <li class="page-item"><span class="page-link">...</span></li>
+                              }
+          
+                              @for (int i = Math.Max(2, Model.TruckRegistrations.PageIndex - 1); i <= Math.Min(Model.TruckRegistrations.TotalPages - 1, Model.TruckRegistrations.PageIndex + 1); i++)
+                              {
+                                  <li class="page-item @(Model.TruckRegistrations.PageIndex == i ? "active" : "")">
+                                      <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@i" asp-route-driverPageIndex="@Model.DriverPageIndex" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">@i</a>
+                                  </li>
+                              }
+          
+                              @if (Model.TruckRegistrations.PageIndex < Model.TruckRegistrations.TotalPages - 2)
+                              {
+                                  <li class="page-item"><span class="page-link">...</span></li>
+                              }
+          
+                              <li class="page-item @(Model.TruckRegistrations.PageIndex == Model.TruckRegistrations.TotalPages ? "active" : "")">
+                                  <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@Model.TruckRegistrations.TotalPages" asp-route-driverPageIndex="@Model.DriverPageIndex" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">@Model.TruckRegistrations.TotalPages</a>
+                              </li>
+          
+                              @if (Model.TruckRegistrations.HasNextPage)
+                              {
+                                  <li class="page-item">
+                                      <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@(Model.TruckRegistrations.PageIndex + 1)" asp-route-driverPageIndex="@Model.DriverPageIndex" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">Next</a>
+                                  </li>
+                              }
+                          </ul>
+                      </nav>
+        </div>
+    </div>
+    
+</section>
+
+    
+        
+<section class="content">
+    <div class="box box-primary">
+        <div class="box-header">
+            <h3 class="box-title"><i class="fa fa-building-o"></i> Driver Registration</h3>
+            <div class="box-tools pull-right">
+                <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                    <i class="fa fa-minus"></i>
+                </button>
+ 
+            </div>
+        </div>
+        <div class="box-body">
+            <div class="col-lg-12">
+                <a title="Register New Driver" asp-action="AddDriver" asp-controller="TruckRegister" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                    <i class="fa fa-plus-circle"></i> Add
+                </a>
+            </div>
+         
+         
+            <!-- Driver List Section -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <form method="get" action="@Url.Action("AllTruckDriverRegistration", "TruckRegister")" class="form-inline">
+                        <input type="hidden" name="truckPageIndex" value="@Model.TruckPageIndex" />
+                        <input type="text" class="form-control mr-2" name="driverSearch" value="@Model.DriverSearch" placeholder="Search drivers...">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        @if (!string.IsNullOrEmpty(Model.DriverSearch))
+                        {
+                            <a href="@Url.Action("DownloadDriverExcel", "TruckRegister", new { search = Model.DriverSearch })" class="btn btn-success">Download Excel</a>
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("DownloadDriverExcel", "TruckRegister")" class="btn btn-success">Download Excel</a>
+                        }
+                        
+                    </form>
+                </div>
+                <div class="col-md-6 text-left">
+                    
+                </div>
+            </div>
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <h5>Showing total records: @Model.DriverTotalCount</h5>
+                </div>
+            </div>
+         
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered">
+                    <thead class="thead-dark">
+                    <tr>
+                        <th>No</th>
+                        <th>First Name</th>
+                        <th>Last Name</th>
+                        <th>License No</th>
+                        <th>License Expiring Date</th>
+                        <th>Nationality</th>
+                        <th>Date Created</th>
+                        <th>Created By</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @{
+                        var counter = 1;
+                        @foreach (var item in Model.DriverRegistrations.Items)
+                        {
+                            <tr style="font-size:12px;">
+                                <td>@counter</td>
+                                <td>@item.FirstName?.ToUpper()</td>
+                                <td>@item.LastName?.ToUpper()</td>
+                                <td>@item.LicenseNo?.ToUpper()</td>
+                                <td>@item.LicenseExpireDate?.ToString("dd MMM, yyyy")</td>
+                                <td>@item.DriverCountryName?.ToUpper()</td>
+                                <td>@item.DriverDateCreated.ToString("dd MMM, yyyy").ToUpper()</td>
+                                <td>@item.DriverCreatedBy</td>
+                                <td>
+                                    <div class="btn-group pull-right">
+                                        <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                            Action <span class="caret"></span><span class="sr-only">Toggle Dropdown</span>
+                                        </button>
+                                        <ul class="dropdown-menu sm" role="menu">
+                                            <li><a asp-action="AddDriver" asp-route-Id="@item.DriverID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Edit</a></li>
+                                            <li><a asp-action="DeleteRegistedDriver" asp-route-Id="@item.DriverID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                            <li><a asp-action="EnterTerminalDriver" asp-route-Id="@item.DriverID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Enter Terminal</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            counter++;
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <nav aria-label="Page navigation example">
+                <ul class="pagination justify-content-center">
+                    @if (Model.DriverRegistrations.HasPreviousPage)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@Model.TruckPageIndex" asp-route-driverPageIndex="@(Model.DriverRegistrations.PageIndex - 1)" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">Previous</a>
+                        </li>
+                    }
+            
+                    <li class="page-item @(Model.DriverRegistrations.PageIndex == 1 ? "active" : "")">
+                        <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@Model.TruckPageIndex" asp-route-driverPageIndex="1" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">1</a>
+                    </li>
+            
+                    @if (Model.DriverRegistrations.PageIndex > 3)
+                    {
+                        <li class="page-item"><span class="page-link">...</span></li>
+                    }
+            
+                    @for (int i = Math.Max(2, Model.DriverRegistrations.PageIndex - 1); i <= Math.Min(Model.DriverRegistrations.TotalPages - 1, Model.DriverRegistrations.PageIndex + 1); i++)
+                    {
+                        <li class="page-item @(Model.DriverRegistrations.PageIndex == i ? "active" : "")">
+                            <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@Model.TruckPageIndex" asp-route-driverPageIndex="@i" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">@i</a>
+                        </li>
+                    }
+            
+                    @if (Model.DriverRegistrations.PageIndex < Model.DriverRegistrations.TotalPages - 2)
+                    {
+                        <li class="page-item"><span class="page-link">...</span></li>
+                    }
+            
+                    <li class="page-item @(Model.DriverRegistrations.PageIndex == Model.DriverRegistrations.TotalPages ? "active" : "")">
+                        <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@Model.TruckPageIndex" asp-route-driverPageIndex="@Model.DriverRegistrations.TotalPages" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">@Model.DriverRegistrations.TotalPages</a>
+                    </li>
+            
+                    @if (Model.DriverRegistrations.HasNextPage)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-action="AllTruckDriverRegistration" asp-route-truckPageIndex="@Model.TruckPageIndex" asp-route-driverPageIndex="@(Model.DriverRegistrations.PageIndex + 1)" asp-route-truckSearch="@Model.TruckSearch" asp-route-driverSearch="@Model.DriverSearch">Next</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    </div>
+</section>
+

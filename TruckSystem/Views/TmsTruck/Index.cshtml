@@ -1,0 +1,241 @@
+@model TruckSystem.ApplicationClass.PaginatedList<TmsTruckEntryListVm>
+
+@{
+    ViewBag.Title = "Truck Entries";
+    Layout = "_Layout";
+    bool isAdmin = ViewBag.IsAdmin ?? false;
+    int? userTerminal = ViewBag.UserTerminal;
+}
+
+<section class="content-header">
+    <div class="row">
+        <div class="col-xs-12">
+            <h1>
+                <i class="fa fa-truck"></i> Truck Entries
+                <small>
+                    @if (!isAdmin)
+                    {
+                        <span>Your Terminal Only</span>
+                    }
+                    else
+                    {
+                        <span>All Terminals</span>
+                    }
+                </small>
+            </h1>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <h3 class="box-title">
+                                @if (!isAdmin)
+                                {
+                                    <span>Truck Entries for Your Terminal</span>
+                                }
+                                else
+                                {
+                                    <span>All Truck Entries</span>
+                                }
+                            </h3>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="box-tools">
+                                <div class="input-group" style="width: 100%;">
+                                    <form asp-action="Index" method="get" class="form-inline" style="display: flex; width: 100%;">
+                                        <div class="input-group" style="width: 100%;">
+                                            <input type="text" name="searchString" class="form-control" 
+                                                   placeholder="Search trucks..." value="@ViewData["CurrentFilter"]" />
+                                            <span class="input-group-btn">
+                                                <button type="submit" class="btn btn-primary btn-flat">
+                                                    <i class="fa fa-search"></i>
+                                                </button>
+                                                <a asp-action="Index" class="btn btn-default btn-flat">
+                                                    <i class="fa fa-times"></i>
+                                                </a>
+                                            </span>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="box-tools pull-right">
+                        <a asp-action="Create" asp-controller="TmsTruck" class="btn btn-primary btn-sm">
+                            <i class="fa fa-plus"></i> New Entry
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    @if (!isAdmin)
+                    {
+                        <div class="alert alert-info">
+                            <i class="fa fa-info-circle"></i> You are viewing entries only for your assigned terminal.
+                        </div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <a asp-action="Index" 
+                                           asp-route-sortOrder="@ViewData["TruckNoSort"]"
+                                           asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                                            Truck No
+                                        </a>
+                                    </th>
+                                    <th>Driver</th>
+                                    <th>
+                                        <a asp-action="Index" 
+                                           asp-route-sortOrder="@ViewData["TerminalSort"]"
+                                           asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                                            Terminal
+                                        </a>
+                                    </th>
+                                    <th>
+                                        <a asp-action="Index" 
+                                           asp-route-sortOrder="@ViewData["DateSort"]"
+                                           asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                                            Arrival Date
+                                        </a>
+                                    </th>
+                                    <th>
+                                        No. Containers
+                                    </th>
+                                    <th>Status</th>
+                                    <th style="width: 180px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr class="@GetStatusRowClass(item.Entry.Status)">
+                                        <td>@item.Entry.TmsTruckRegister?.TruckNo</td>
+                                        <td>@(item.Entry.TmsDriverRegistration != null ? $"{item.Entry.TmsDriverRegistration.FirstName} {item.Entry.TmsDriverRegistration.LastName}" : "N/A")</td>
+                                        <td>@item.Entry.Unit?.UnitName</td>
+                                        <td>@item.Entry.DateArrival.ToString("dd-MMM-yyyy HH:mm")</td>
+                                        <td>@item.ContainerCount</td>
+                                        <td>
+                                            <span class="label label-@GetStatusLabelClass(item.Entry.Status)">
+                                                @item.Entry.Status
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a asp-action="Details" asp-route-id="@item.Entry.Id" class="btn btn-primary">
+                                                    <i class="fa fa-eye"></i> View
+                                                </a>
+                                                <a asp-action="AssignContainer" asp-controller="TmsTruck" asp-route-id="@item.Entry.Id" title="Assign Container" class="btn btn-success">
+                                                    <i class="fa fa-box"></i> Assign
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @{
+                        var prevDisabled = !Model.HasPreviousPage ? "disabled" : "";
+                        var nextDisabled = !Model.HasNextPage ? "disabled" : "";
+                    }
+
+                    <div class="text-center">
+                        <ul class="pagination">
+                            <li class="@prevDisabled">
+                                <a asp-action="Index"
+                                   asp-route-sortOrder="@ViewData["CurrentSort"]"
+                                   asp-route-pageNumber="@(Model.PageIndex - 1)"
+                                   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+                                   class="btn btn-default @prevDisabled">
+                                    Previous
+                                </a>
+                            </li>
+                            @for (var i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="@(i == Model.PageIndex ? "active" : "")">
+                                    <a asp-action="Index"
+                                       asp-route-sortOrder="@ViewData["CurrentSort"]"
+                                       asp-route-pageNumber="@i"
+                                       asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+                            <li class="@nextDisabled">
+                                <a asp-action="Index"
+                                   asp-route-sortOrder="@ViewData["CurrentSort"]"
+                                   asp-route-pageNumber="@(Model.PageIndex + 1)"
+                                   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+                                   class="btn btn-default @nextDisabled">
+                                    Next
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@functions {
+    string GetStatusClass(AssignmentStatus status)
+    {
+        switch (status)
+        {
+            case AssignmentStatus.Active:
+                return "success";
+            case AssignmentStatus.Expired:
+                return "warning";
+            case AssignmentStatus.Cancelled:
+                return "danger";
+            case AssignmentStatus.Completed:
+                return "info";
+            default:
+                return "default";
+        }
+    }
+    
+    string GetStatusRowClass(EntryStatus status)
+    {
+        switch (status)
+        {
+            case EntryStatus.In_Terminal:
+                return "";
+            case EntryStatus.Processing:
+                return "info";
+            case EntryStatus.Completed:
+                return "success";
+            case EntryStatus.Cancelled:
+                return "danger";
+            default:
+                return "";
+        }
+    }
+
+    string GetStatusLabelClass(EntryStatus status)
+    {
+        switch (status)
+        {
+            case EntryStatus.In_Terminal:
+                return "warning";
+            case EntryStatus.Processing:
+                return "info";
+            case EntryStatus.Completed:
+                return "success";
+            case EntryStatus.Cancelled:
+                return "danger";
+            default:
+                return "default";
+        }
+    }
+}

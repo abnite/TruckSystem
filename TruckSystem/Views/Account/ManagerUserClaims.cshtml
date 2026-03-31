@@ -1,0 +1,140 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model UserClaimsViewModel
+@{
+    string UserId = ViewBag.UserID;
+    ViewBag.Title = "Manage User Permissions";
+    Layout = "_Layout";
+}
+
+<section class="content-header">
+    <h1>
+        <i class="fa fa-user-shield"></i> Manage User Permissions
+        <small>Configure access rights for users</small>
+    </h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-users"></i> User Permission Types</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <form method="post">
+                    <div class="box-body">
+                        <input type="hidden" asp-for="UserId" />
+                        
+                        <div class="row">
+                            <!-- TMS Permissions -->
+                            <div class="col-md-6">
+                                <div class="panel panel-primary">
+                                    <div class="panel-heading">
+                                        <h3 class="panel-title"><i class="fa fa-truck"></i> TMS Permissions</h3>
+                                    </div>
+                                    <div class="panel-body permission-group">
+                                        @for (int i = 0; i < Model.Claims.Count; i++)
+                                        {
+                                            if (Model.Claims[i].ClaimType.Contains("TMS", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <div class="checkbox">
+                                                    <label>
+                                                        <input type="hidden" asp-for="@Model.Claims[i].ClaimType" />
+                                                        <input asp-for="@Model.Claims[i].IsSelected" />
+                                                        @FormatClaimName(Model.Claims[i].ClaimType)
+                                                    </label>
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Non-TMS Permissions -->
+                            <div class="col-md-6">
+                                <div class="panel panel-default">
+                                    <div class="panel-heading">
+                                        <h3 class="panel-title"><i class="fa fa-cog"></i> Transit Permissions</h3>
+                                    </div>
+                                    <div class="panel-body permission-group">
+                                        @for (int i = 0; i < Model.Claims.Count; i++)
+                                        {
+                                            if (!Model.Claims[i].ClaimType.Contains("TMS", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <div class="checkbox">
+                                                    <label>
+                                                        <input type="hidden" asp-for="@Model.Claims[i].ClaimType" />
+                                                        <input asp-for="@Model.Claims[i].IsSelected" />
+                                                        @FormatClaimName(Model.Claims[i].ClaimType)
+                                                    </label>
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div asp-validation-summary="All" class="alert alert-danger"></div>
+                    </div>
+                    
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Update
+                        </button>
+                        <a asp-action="EditUser" asp-route-id="@Model.UserId" 
+                           class="btn btn-default">
+                            <i class="fa fa-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@functions {
+    string FormatClaimName(string claimType)
+    {
+        // Convert "Module.Action" to "Module: Action"
+        var lastDot = claimType.LastIndexOf('.');
+        if (lastDot > 0 && lastDot < claimType.Length - 1)
+        {
+            return $"{claimType.Substring(0, lastDot)}: {claimType.Substring(lastDot + 1)}";
+        }
+        return claimType;
+    }
+}
+
+<style>
+    .permission-group {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    .panel-primary .panel-heading {
+        background-color: #3c8dbc;
+        color: white;
+    }
+    .checkbox {
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 0;
+    }
+    .checkbox:hover {
+        background-color: #f5f5f5;
+    }
+    .checkbox label {
+        font-weight: normal;
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+    .checkbox input[type="checkbox"] {
+        margin-right: 10px;
+    }
+</style>

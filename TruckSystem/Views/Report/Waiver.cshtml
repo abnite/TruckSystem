@@ -1,0 +1,174 @@
+﻿@model ExitTruckViewModel
+@{
+    var DataHelper = new GenerateClass(Db);
+    //int TruckId = 1;
+    var userName = User.Identity.Name;
+    var getUserInfo = await Db.Users.Where(i => i.UserName == userName).FirstOrDefaultAsync();
+    string TruckNo = ViewBag.TruckNumber;
+    var GetTruckNo = await Db.TruckRegisters.Where(i => i.TruckNo == TruckNo && i.IsDeleted == false).FirstOrDefaultAsync();
+   
+  
+    var WaiverDetails = await Db.Waivers.Where(i => i.IsDeleted == false).Include(i => i.TruckEntry.TruckRegister).Include(i => i.CreatedBy).Include(i => i.Unit).Include(i => i.WaitingArea).OrderByDescending(i => i.DateCreated).ToListAsync();
+ 
+}
+
+
+<section class="content-header">
+    <h1>
+        Waive Truck Days
+        <small> </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Trucks</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                 
+                  
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-responsive table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Truck No</th>
+                                <th>Truck Entry</th>
+                                <th>Truck Exit</th>
+                                <th>Days Spend</th>
+                                <th>Waived days</th>
+                                <th>Final Days</th>
+                                <th>Date Waiveded</th>
+                                <th>Waived By</th>
+                                <th>Location</th>
+                                <th>Waiver Reason</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var counter1 = 1;
+                                foreach (var u in WaiverDetails)
+                                {
+                                    <tr style="font-size:12px;">
+                                        <td>@counter1</td>
+                                        <td>@u.TruckEntry.TruckRegister.TruckNo</td>
+                                        
+                                        @{
+
+                                            DateTime StartDate = (u.WaitingArea.EntryDate).Date;
+                                            DateTime EndDate = (DateTime.UtcNow).Date;
+                                            if (u.WaitingArea.ExitDate != null)
+                                            {
+                                               
+                                                EndDate = (Convert.ToDateTime(u.WaitingArea.ExitDate)).Date;
+                                            }
+
+                                            double days = (EndDate - StartDate).Days;
+                                            int PayableNight = await DataHelper.GetNumberOfNights(StartDate, EndDate);
+                                            var countTruckWaitingntry = await Db.WaitingAreas.Where(i => i.TruckEntryId == u.TruckEntryId && i.ExitDate != null).ToListAsync();
+                                            int dayspentWaitingArea = 0;
+                                            foreach (var c in countTruckWaitingntry)
+                                            {
+                                                dayspentWaitingArea += c.DaysSpent;
+                                            }
+                                            int getTruckfreeDays = u.TruckEntry.Unit.UnitFreeDays;
+                                            if (dayspentWaitingArea >= getTruckfreeDays)
+                                            {
+                                                getTruckfreeDays = 0;
+                                            }
+                                            PayableNight = PayableNight - getTruckfreeDays;
+
+                                            
+                                         <td>@u.WaitingArea.EntryDate.ToString("dd MMM, yyyy")</td>
+                                         <td>@EndDate.ToString("dd MMM, yyyy")</td>
+
+                                            <td style="color:red; font-size:15px;"><span class="label label-info">@days  </span><span class="label label-success"> (@PayableNight)</span></td>
+                                        }
+                                        <td><span class="label label-success">@u.WaivedDays</span></td>
+
+                                        @{
+
+                                            DateTime StartD = u.WaitingArea.EntryDate; ;
+                                            DateTime EndD = DateTime.UtcNow;
+
+                                            if (u.WaitingArea.ExitDate != null)
+                                            {
+                                             
+                                                EndD = Convert.ToDateTime(u.WaitingArea.ExitDate);
+                                            }
+
+
+                                           
+                                            var countWaitingEntry = await Db.WaitingAreas.Where(i => i.TruckEntryId == u.TruckEntryId).CountAsync();
+
+                                            double finalDay = (PayableNight - u.WaivedDays);
+                                            
+
+                                            if (finalDay > 0)
+                                            {
+                                                <td style="color:red; font-size:15px;"><span class="label label-default">@finalDay</span></td>
+                                            }
+                                            else
+                                            {
+                                                <td style="color:red; font-size:15px;"><span class="label label-default">0</span></td>
+                                            }
+                                        }
+                                        <td>@u.DateCreated.ToString("dd MMM, yyyy")</td>
+                                        <td>@u.CreatedBy.FirstName</td>
+                                        <td>@u.Unit.UnitName</td>
+                                        <td>
+                                            <a title=" View Waiver Reason" asp-action="ViewWaivedReason" asp-route-Id="@u.WaiverID" asp-controller="Waiver" class="btn btn-primary btn-sm pull-left" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent"><i class="fa fa-eye"></i> View Reason</a>
+                                        </td>
+                                        
+                                        <td>
+                                           
+
+                                        </td>
+                                    </tr>
+                                    counter1++;
+                                }
+                            }
+                        </tbody>
+
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+
+<script>function Confirm_Delete(event) {
+        if (confirm('Do You Want to Delete') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+
+    function Confirm_Action(event) {
+        if (confirm('Do You Want to Perform This Task') == false) {
+            event.stopPropagation();
+            event.preventDefault();
+
+        }
+    }
+    //$(".modalClass").html("");</script>
+

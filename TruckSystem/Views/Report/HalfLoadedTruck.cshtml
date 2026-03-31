@@ -1,0 +1,182 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ReportSearch
+@{
+    ViewData["Title"] = "Trucks Reports";
+
+    var DataHelper = new GenerateClass(Db);
+
+    string StartDate = ViewBag.StartDate;
+    string EndDate = ViewBag.EndDate;
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var TruckEntry= Db.TruckEntries.Where(i => i.IsDeleted == false && i.UnitID == staff.Location).Include(i => i.CreatedBy).Include(i => i.Unit).ToList();
+    var getWaitingAreas = Db.WaitingAreas.Where(i => i.TruckEntry.Unit.EntryType=="First Entry").Include(i => i.TruckEntry).Include(i => i.TruckEntry.TruckRegister).Include(i => i.CreatedBy).Include(i => i.TruckEntry.Unit).ToList();
+    if (StartDate != "")
+    {
+        DateTime SDate = Convert.ToDateTime(StartDate);
+        DateTime EDate = Convert.ToDateTime(EndDate);
+        getWaitingAreas = Db.WaitingAreas.Where(i =>i.TruckEntry.IsDeleted==false &&  i.TruckEntry.Unit.EntryType =="First Entry" && (i.EntryDate >= SDate && i.EntryDate <= EDate)).Include(i => i.TruckEntry).Include(i => i.TruckEntry.TruckRegister).Include(i => i.CreatedBy).Include(i => i.TruckEntry.Unit).ToList();
+        // TruckEntry = Db.TruckEntries.Where(i => i.IsDeleted == false && i.UnitID == staff.Location && (i.DateArrival >= SDate && i.DateArrival <= EDate)).OrderBy(i => i.DateArrival).Include(i => i.CreatedBy).Include(i=>i.TruckRegister).Include(i=>i.Driver).Include(i => i.Unit).ToList();
+    }
+    else
+    {
+
+    }
+
+}
+<section class="content-header">
+    <h1>
+        Trucks
+        <small>Reports </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <form asp-action="HalfLoadedTruck" role="form" method="post" enctype="multipart/form-data" asp-controller="Report" eval="CloseForm(data,$ajaxTarget,XHR)">
+                <div class="box box-primary">
+                    <div class="box-header">
+                        <Label class="label label-primary" Text="">Select Date Range</Label>
+                        <div class="col-lg-6 input-group">
+
+                            <input type="text" id="mydaterange" class="form-control" />
+                            <span class="input-group-btn">
+                                <button ID="btnSubmit" class="btn btn-primary" type="submit">Search</button>
+                            </span>
+                        </div>
+                        <input asp-for="startDate" type="hidden" class=" form-control" id="start" />
+                        <input asp-for="EndDate" type="hidden" class=" form-control" id="end" />
+                    </div>
+
+                </div>
+            </form>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+
+</section>
+@{
+    if (StartDate != "")
+    {
+        <section class="content">
+            <div class="row">
+                <div class="col-xs-12">
+
+                    <div class="box box-primary">
+                        <div class="box-header">
+
+                            <div class="box-tools pull-right">
+                                <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                                    <i class="fa fa-minus"></i>
+                                </button>
+
+                            </div>
+                        </div>
+                        <!-- /.box-header -->
+                        <div class="box-body">
+
+                            <!-- /.modal -->
+
+                            <table id="myDataTable5" class="table table-bordered table-striped">
+                                <thead>
+                                    <tr style="font-size:12px; text-align:center;">
+                                        <th colspan="11" style="text-align:center"> <h3 class="box-title"><i class="fa fa-calender label label-info"> From : @StartDate   To : @EndDate</i></h3></th>
+
+                                    </tr>
+                                    <tr style="font-size:12px;">
+                                        <th>No</th>
+                                        <th>Truck No</th>
+                                        <th>Entry Date</th>
+
+                                        <th>Location</th>
+                                        <th>Exit Date</th>
+                                        <th>Days Spent</th>
+
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        var Unitcounter = 1;
+                                        foreach (var u in getWaitingAreas)
+                                        {
+                                            
+                                    <tr style="font-size:12px;">
+                                        <td>@Unitcounter</td>
+                                        <td>@u.TruckEntry.TruckRegister.TruckNo.ToUpper()</td>
+                                        <td>@u.EntryDate.ToString("dd MMM, yyyy hh:mm")</td>
+                                      
+                                        <td>@u.TruckEntry.Unit.UnitName.ToUpper()</td>
+                                   
+
+                                        @{
+                                            if (u.ExitDate == null)
+                                            {
+                                                <td>Still In Terminal</td>
+                                                DateTime SDate = u.EntryDate;
+                                                DateTime EDate = DateTime.UtcNow;
+                                                // double days = 1 + ((EDate - SDate).Days);
+                                                double days =  ((EDate - SDate).Days);
+                                                int PayableNight = await DataHelper.GetNumberOfNights(SDate, EDate);
+
+                                                <td style="color:red"><span class="label label-warning">@PayableNight</span></td>
+                                            }
+                                            else
+                                            {
+                                                 <td>@Convert.ToDateTime(u.ExitDate).ToString("dd MMM, yyyy hh:mm")</td>
+                                                DateTime SDate = u.EntryDate;
+                                                DateTime EDate = Convert.ToDateTime(u.ExitDate);
+
+                                                //double days = 1 + ((EDate - SDate).Days);
+                                                double days = ((EDate - SDate).Days);
+                                                int PayableNight = await DataHelper.GetNumberOfNights(SDate, EDate);
+                                                <td style="color:red"><span class="label label-warning">@PayableNight</span></td>
+                                            }
+                                        }
+
+                                       
+
+                                    </tr>
+                                            Unitcounter++;
+                                        }
+                                    }
+                                </tbody>
+
+                            </table>
+                        </div>
+                        <!-- /.box-body -->
+                    </div>
+                    <!-- /.box -->
+                    <!-- /.box -->
+                </div>
+                <!-- /.col -->
+            </div>
+            <!-- /.row -->
+        </section>
+    }
+    else
+    {
+    }
+}
+
+@section Scripts{
+    <script type="text/javascript">
+        $(function () {
+
+            var today = new Date();
+            $('#mydaterange').daterangepicker({
+
+                //  "startDate": today ,
+                //  "endDate": today
+            }, function (start, end, label) {
+                $('#start').val(start.format('YYYY-MM-DD') + " 00:00:00");
+                $('#end').val(end.format('YYYY-MM-DD') + " 23:59:59");
+                console.log('New date range selected: ' + start.format('YYYY-MM-DD') + ' to ' + end.format('YYYY-MM-DD') + ' (predefined range: ' + label + ')');
+            });
+
+        });
+    </script>
+}

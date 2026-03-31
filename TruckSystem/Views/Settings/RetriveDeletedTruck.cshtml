@@ -1,0 +1,228 @@
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Truck and Driver Registration";
+    var userName = User.Identity.Name;
+    //   var staff = Db.Staffs.Where(i => i.StaffNo == userName).Include(i => i.Unit).FirstOrDefault();
+    //var Departments = Db.Departments.Include(i=>i.Unit).ToList();
+    // var Departments = Db.Departments.Where(i => i.IsDeleted == false && i.UnitID == staff.UnitID).Include(i => i.Unit).Include(i => i.CreatedBy).ToList();
+    var TruckRegister = await Db.TruckRegisters.Where(i => i.IsDeleted == true).Include(i => i.CreatedBy).Include(i=>i.Country).ToListAsync();
+   var DriverRegister = await Db.Drivers.Where(i => i.IsDeleted == true).Include(i => i.CreatedBy).Include(i=>i.Country).ToListAsync();
+
+}
+<section class="content-header">
+    <h1>
+        Deleted Truck and Driver Registration
+        <small>Information </small>
+    </h1>
+</section>
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i>Deleted Trucks </h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                  
+                    <!-- /.modal -->
+
+                    <table id="myDataTable5" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>Truck No</th>
+                                <th>Country</th>
+                                <th>Axle Type</th>
+                                <th>Color</th>
+                                <th>Date Deleted</th>
+                                <th>Reason</th>
+                                <th>Deleted By</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var Unitcounter = 1;
+                                foreach (var u in TruckRegister)
+                                {
+                                    <tr style="font-size:12px;">
+                                        <td>@Unitcounter</td>
+                                        <td>@u.TruckNo.ToUpper()</td>
+                                        <td>@u.Country.CountryName.ToUpper()</td>
+                                        <td>@u.AxleType</td>
+                                        @if(u.colour==null)
+                                        {
+                                        <td>NA</td>
+                                        }
+                                        else
+                                        {
+                                             <td>@u.colour.ToUpper()</td>
+                                        }
+                                        @{
+                                            if (u.DateDeleted == null)
+                                            {
+                                                <td></td>
+                                            }
+                                            else
+                                            {
+                                                <td>  @u.DateDeleted.Value.ToString("dd MMM, yyyy")</td>
+                                            }
+                                        }
+                                        
+                                        <td> <span class="label label-primary">@u.DeleteReason</span></td>
+                                        @{
+                                            if (u.DeletedBy == null)
+                                            {
+                                                <td></td>
+                                            }
+                                            else
+                                            {
+                                                <td>@u.DeletedBy.FirstName.ToUpper() @u.DeletedBy.LastName.ToUpper()</td>
+                                            }
+                                        }
+                                        
+                                        <td>
+                                            <div class="btn-group pull-right">
+
+                                                <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                                    Action
+                                                    <span class="caret"></span>
+                                                    <span class="sr-only">Toggle Dropdown</span>
+                                                </button>
+                                                <ul class="dropdown-menu sm" role="menu">
+                                                    <li><a asp-controller="Settings" asp-action="RecoverDeletedTruck" asp-route-Id="@u.TruckID">Recover</a></li>
+
+
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    Unitcounter++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+
+            <div class="box box-primary">
+                <div class="box-header">
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Driver Registration</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip" title="" data-original-title="Collapse">
+                            <i class="fa fa-minus"></i>
+                        </button>
+
+                    </div>
+                </div>
+                <!-- /.box-header -->
+                <div class="box-body">
+                    <div class="row col-lg-12" style="margin-bottom:10px;">
+                        <a title=" Register New Driver" asp-action="AddDriver" asp-controller="TruckRegister" class="btn btn-primary btn-sm pull-right" data-backdrop="static" data-keyboard="false" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </a>
+                    </div>
+
+                    <!-- /.modal -->
+
+                    <table id="myDataTable2" class="table table-bordered table-striped">
+                        <thead>
+                            <tr style="font-size:12px;">
+                                <th>No</th>
+                                <th>First Name</th>
+                                <th>Last Name</th>
+                                <th>License No</th>
+                                <th>License Expiring Date</th>
+                                <th>Nationality</th>
+                                <th>Date Deleted</th>
+                                <th>Deleted By</th>
+                                <th>#</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var counter2 = 1;
+                                foreach (var u in DriverRegister)
+                                {
+                                    <tr style="font-size:12px;">
+                                        <td>@counter2</td>
+                                        <td>@u.FirstName.ToUpper()</td>
+                                        <td>@u.LastName.ToUpper()</td>
+                                        <td>@u.LicenseNo.ToUpper()</td>
+                                        <td>@u.LicenseExpireDate.ToString("dd MMM, yyyy")</td>
+                                        <td>@u.Country.CountryName.ToUpper()</td>
+                                        @{
+                                            if (u.DateDeleted == null)
+                                            {
+                                                <td></td>
+                                            }
+                                            else
+                                            {
+                                                <td>@u.DateDeleted.Value.ToString("dd MMM, yyyy").ToUpper()</td>
+                                            }
+                                        }
+                                   
+                                        @{
+                                            if(u.CreatedBy==null)
+                                            {
+                                                <td>N/A</td>
+                                            }
+                                            else
+                                            {
+                                                <td> </td>
+                                            }
+                                        }
+                                        
+                                        <td>
+                                            <div class="btn-group pull-right">
+
+                                                <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                                                    Action
+                                                    <span class="caret"></span>
+                                                    <span class="sr-only">Toggle Dropdown</span>
+                                                </button>
+                                                <ul class="dropdown-menu sm" role="menu">
+                                                    <li><a asp-action="RecoverDeletedDriver" asp-route-Id="@u.DriverID" data-toggle="modal" data-backdrop="static" data-keyboard="false" data-target="#globalModal" ajax-target="#globalModalContent">Delete</a></li>
+                                                   
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    counter2++;
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- /.box-body -->
+            </div>
+            <!-- /.box -->
+            <!-- /.box -->
+        </div>
+        <!-- /.col -->
+    </div>
+    <!-- /.row -->
+</section>

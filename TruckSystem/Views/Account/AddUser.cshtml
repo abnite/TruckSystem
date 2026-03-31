@@ -1,0 +1,195 @@
+﻿@model TruckSystem.ApplicationClass.PaginatedList<TruckSystem.Data.ApplicationUser>
+@using TruckSystem.Models
+@using TruckSystem.ApplicationClass
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@inject TruckSystem.Data.TruckDbContext Db
+
+
+@{
+    ViewData["Title"] = "Staff Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var currentFilter = ViewData["CurrentFilter"] as string;
+}
+
+<section class="content-header">
+    <h1>
+        Setup
+        <small>User Accounts Setup</small>
+    </h1>
+</section>
+
+<section class="content">
+  <div class="row">
+    <div class="col-xs-12">
+      <div class="box box-primary">
+        <div class="box-header">
+          <h3 class="box-title"><i class="fa fa-users"></i> User Account</h3>
+          <div class="box-tools pull-right">
+            <button type="button" class="btn btn-box-tool" data-widget="collapse"
+                    data-toggle="tooltip" title="Collapse">
+              <i class="fa fa-minus"></i>
+            </button>
+          </div>
+        </div>
+        <div class="box-body">
+
+          <div class="row col-lg-12" style="margin-bottom:10px;">
+            <a title="Add New User"
+               asp-action="AddNewUser"
+               asp-controller="Account"
+               data-backdrop="static"
+               data-keyboard="false"
+               class="btn btn-primary btn-sm pull-right"
+               data-toggle="modal"
+               data-target="#globalModal"
+               ajax-target="#globalModalContent">
+              <i class="fa fa-plus-circle"></i> Add
+            </a>
+          </div>
+
+          <!-- Search form -->
+          <form asp-action="AddUser" method="get" class="form-inline" style="margin-bottom:15px;">
+            <div class="form-group">
+              <input type="text" name="searchString" value="@currentFilter" class="form-control" placeholder="Search users…" />
+            </div>
+            <button type="submit" class="btn btn-default">Search</button>
+          </form>
+
+          <table id="" class="table table-bordered table-striped">
+            <thead>
+              <tr style="font-size:12px;">
+                <th>No</th>
+                <th>Username</th>
+                <th>User First Name</th>
+                <th>User Last Name</th>
+                <th>Location</th>
+                <th>Role</th>
+                <th>#</th>
+              </tr>
+            </thead>
+            <tbody>
+              @{
+                  var counter = Model.FirstItemOnPage;
+              }
+              @foreach (var u in Model)
+              {
+                  // fetch the user's role
+                  var ur = Db.UserRoles.FirstOrDefault(x => x.UserId == u.Id);
+                  var roleName = ur != null
+                                 ? Db.Roles.FirstOrDefault(r => r.Id == ur.RoleId)?.Name
+                                 : "";
+
+                  // fetch the user's unit name (or show "neutral")
+                  var loc = u.Location > 0
+                            ? Db.Units.FirstOrDefault(x => x.UnitID == u.Location)?.UnitName
+                            : "neutral";
+              <tr style="font-size:12px;">
+                <td>@counter</td>
+                <td>@u.UserName</td>
+                <td>@u.FirstName</td>
+                <td>@u.LastName</td>
+                <td>@loc</td>
+                <td>@roleName</td>
+                <td>
+                  <div class="btn-group pull-right">
+                    <button type="button" class="btn btn-primary dropdown-toggle btn-sm" data-toggle="dropdown">
+                      Action <span class="caret"></span>
+                    </button>
+                    <ul class="dropdown-menu sm" role="menu">
+                      <li>
+                        <a asp-action="GetRoles"
+                           asp-route-Id="@u.Id"
+                           data-toggle="modal"
+                           data-target="#globalModal"
+                           ajax-target="#globalModalContent">
+                          Add Role
+                        </a>
+                      </li>
+                      <li>
+                        <a asp-action="_DisableUser" asp-route-Id="@u.Id" onclick="Confirm_Delete(event)">
+                          Delete
+                        </a>
+                      </li>
+                      <li>
+                        <a asp-action="ChangePasswordAdmin" asp-route-Id="@u.Id" onclick="Confirm_Delete(event)">
+                          Reset Password
+                        </a>
+                      </li>
+                      <li>
+                        <a asp-action="ManagerUserClaims" asp-route-Id="@u.Id">
+                          Claims
+                        </a>
+                      </li>
+                      <li>
+                        <a asp-action="AddNewUser" asp-route-Id="@u.Id" data-toggle="modal" data-target="#globalModal" ajax-target="#globalModalContent">
+                          Update user
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+                </td>
+              </tr>
+                  counter++;
+              }
+              }
+            </tbody>
+          </table>
+
+          <!-- pagination controls -->
+          <!-- Pagination -->
+          <nav>
+            <ul class="pagination">
+              @* Previous *@
+              @if (Model.HasPreviousPage)
+              {
+                <li>
+                  <a asp-action="AddUser" asp-route-pageNumber="@(Model.PageIndex - 1)" asp-route-searchString="@currentFilter">
+                    &laquo; Previous
+                  </a>
+                </li>
+              }
+              else
+              {
+                <li class="disabled"><span>&laquo; Previous</span></li>
+              }
+
+              @* Page numbers *@
+              @for (int i = 1; i <= Model.TotalPages; i++)
+              {
+                <li class="@(i == Model.PageIndex ? "active" : "")">
+                  <a asp-action="AddUser" asp-route-pageNumber="@i" asp-route-searchString="@currentFilter">
+                    @i
+                  </a>
+                </li>
+              }
+
+              @* Next *@
+              @if (Model.HasNextPage)
+              {
+                <li>
+                  <a asp-action="AddUser" asp-route-pageNumber="@(Model.PageIndex + 1)" asp-route-searchString="@currentFilter">
+                    Next &raquo;
+                  </a>
+                </li>
+              }
+              else
+              {
+                <li class="disabled"><span>Next &raquo;</span></li>
+              }
+            </ul>
+          </nav>
+
+        </div> <!-- /.box-body -->
+      </div>   <!-- /.box -->
+    </div>     <!-- /.col -->
+  </div>       <!-- /.row -->
+</section>
+
+<script>
+  function Confirm_Delete(event) {
+    if (!confirm('Do You Want to Delete')) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+  }
+</script>

@@ -1,0 +1,120 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ExitTruck
+@{
+    DateTime today = DateTime.UtcNow;
+    var newToday = today.ToString("yyyy-MM-dd hh:mm");
+
+    var userName = User.Identity.Name;
+    var staff = Db.Users.Where(i => i.UserName == userName).FirstOrDefault();
+
+    int TruckEntryID= ViewBag.TruckEntryId;
+
+    DateTime dateNow = DateTime.UtcNow;
+
+    var getLocation = Db.Units.Where(i => i.UnitID == staff.Location).FirstOrDefault();
+    var getNoContainers = Db.ContainerAssignments.Where(i => i.TruckEntryId == TruckEntryID && i.IsDeleted==false).Count();
+
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Truck Exit</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddExitTruck" asp-route-Id="@TruckEntryID" role="form" method="post" enctype="multipart/form-data" asp-controller="ExitTruck" eval="CloseForm(data,$ajaxTarget,XHR)">
+        
+           
+            <div class="row">
+                <div class="col-lg-12">
+                    <Label class="label label-primary" Text="">Select Exit Date</Label>
+
+                    <input asp-for="DateExit" min="1/1/2020" required value="@newToday" type="datetime-local" class="form-control" />
+                    <span asp-validation-for="DateExit" class=" danger" style="color:red"></span>
+
+                </div>
+                
+               @{
+                        /* if (getLocation.EntryType == "Last Entry")
+                         {
+                              <div class="col-lg-12">
+                              <Label class="label label-primary" Text="">WayBill No</Label>
+                              <input asp-for="WayBillNo" type="text" required class="form-control" />
+                              </div>
+                         }
+                         else
+                         {
+                              <div class="col-lg-12">
+                              <Label class="label label-primary" Text="">Interchange No/WayBill</Label>
+                              <input asp-for="InterchangeNo" type="text" required class="form-control" />
+                              </div>
+                         }
+
+                        if(getNoContainers>0)
+                         {
+                              <div class="col-lg-12">
+                                  <Label class="label label-primary" Text="">Release Instruction</Label>
+                                  <select required class="form-control" asp-for="ReleaseInstruction">
+                                      <option value="">Select Release Instruction</option>
+                                      <option value="H/H">House to House</option>
+                                      <option value="Stuffed">Stuffed</option>
+                                  </select>
+                              </div>
+                               <div class="col-lg-12">
+                                  <Label class="label label-primary" Text="">Container Conditioning</Label>
+                                  <select class="form-control select2" multiple  asp-for="ContainerCondition">
+                                      <option value="">Select Container Condition</option>
+                                      <option value="Sound">Sound</option>
+                                      <option value="Push in-out">Push in-out</option>
+                                      <option value="Broken Seal<">Broken Seal</option>
+                                      <option value="Bent Bar">Bent Bar</option>
+                                      <option value="Corner Casting">Corner Casting</option>
+                                      <option value="Hole">Hole</option>
+                                      <option value="Stain">Stain</option>
+                                  </select>
+                              </div> 
+                         }
+                         */
+
+               }
+               
+                <input asp-for="TruckEntryId" value="@TruckEntryID" type="hidden" />
+            </div>
+
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+<script>
+    $(function () {
+        //Initialize Select2 Elements
+        $('.select2').select2()
+    })
+</script>
+

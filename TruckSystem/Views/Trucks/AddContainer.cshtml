@@ -1,0 +1,106 @@
+﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
+@model ContainerAssignment
+@{ 
+    int ContainerID = ViewBag.containerNo;
+    int TruckID = ViewBag.Truck;
+    DateTime Gatein = ViewBag.Gatein;
+    int SessionContainerID = ViewBag.SessionContainerID;
+   int DeliveryOrderId= ViewBag.DeliveryOrderId;
+    var GetContainer = Db.ContainerAssignments.Where(i => i.ContainerID == ContainerID /*&& i.ContainerDetail.status == false */&& i.ContainerLoadingSatus == "Partial").Count();
+
+    var getContainerNo = CDb.TmsContainers.Where(i => i.ContainerId == ContainerID).First();
+}
+<div class="modal-content">
+    <div class="modal-header">
+        <button type="button" class="close" onclick="refreshPage();" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">Add Container</h4>
+    </div>
+    <div class="modal-body">
+
+        <form asp-action="AddContainer" role="form" method="post" enctype="multipart/form-data" asp-controller="TruckEntry" eval="CloseForm(data,$ajaxTarget,XHR)">
+            <div class="row">
+                <div class="col-lg-12">
+
+                    <Label class="label label-primary" Text="">Select Container Loading Status</Label>
+                    <select asp-for="ContainerLoadingSatus" runat="server" ID="ddContainerstatus" class="form-control">
+                        <option Value="">----Select Container----</option>
+                        @{ if (GetContainer > 0)
+                            {
+
+                                <option value="Partial">Partial</option>
+                            }
+                            else
+                            {
+                                <option value="Full">Full</option>
+                                <option value="Partial">Partial</option>
+                            }
+                        }
+
+                    </select>
+                    <span asp-validation-for="ContainerLoadingSatus"></span>
+                    <input asp-for="TruckEntryId" type="hidden" value="@TruckID" />
+                    <input asp-for="ContainerID" type="hidden" value="@ContainerID" />
+                    <input asp-for="SessionContainerID" type="hidden" value="@SessionContainerID" />
+                    <input asp-for="DeliveryOrderId" type="hidden" value="@DeliveryOrderId" />
+                    
+                    <input asp-for="containerNo" type="hidden" value="@getContainerNo.ContainerNumber" />
+                    <input asp-for="GateinDate" type="hidden" value="@Gatein" />
+                    @{
+                        int conSize = 0;
+                        if (getContainerNo.ContainerSizeId == 17)
+                        {
+                            conSize = 20;
+                        }
+                        else if (getContainerNo.ContainerSizeId == 49)
+                        {
+                            conSize = 40;
+                        }
+                        else
+                        {
+                            conSize = Convert.ToInt32(getContainerNo.ContainerSizeId);
+                        }
+                        <input asp-for="ContainerSize" type="hidden" value="@conSize" />
+                    }
+
+                </div>
+            </div>
+                <div class="row">
+                    <div class="col-lg-12">
+                        <Label class="label label-primary" Text="">Select Date Loading</Label>
+                        <input asp-for="DateLoaded" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="DateLoaded" class=" danger" style="color:red"></span>
+                    </div>
+                </div>
+            
+
+            <div class="row col-md-12" style="margin-top: 10px;">
+                <div class="col-md-12 btn-sm">
+                    <button ID="btnUnitSubmit" class="btn btn-primary btn-sm pull-right" Text="Submit">Submit</button>
+                </div>
+            </div>
+        </form>
+
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" asp-action="" onclick="refreshPage();" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+    </div>
+</div>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+<script>
+    CloseForm(data, $ajaxTarget, XHR)
+    {
+        $('#globalModal').modal('hide');
+    };
+    function refreshPage() {
+        window.location.reload(1);
+    }
+
+
+</script>
+
+
