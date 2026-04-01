@@ -23,6 +23,7 @@ public class UnitOfWork : IUnitOfWork
         ISettingsService settings,
         IDriverService drivers,
         IReportService reports,
+        IConbisService conbis,
         IModuleService modules,
         IComponentService components,
         IPermissionService permissions,
@@ -43,6 +44,7 @@ public class UnitOfWork : IUnitOfWork
         Settings = settings;
         Drivers = drivers;
         Reports = reports;
+        Conbis = conbis;
         Modules = modules;
         Components = components;
         Permissions = permissions;
@@ -63,6 +65,7 @@ public class UnitOfWork : IUnitOfWork
     public ISettingsService Settings { get; }
     public IDriverService Drivers { get; }
     public IReportService Reports { get; }
+    public IConbisService Conbis { get; }
     public IModuleService Modules { get; }
     public IComponentService Components { get; }
     public IPermissionService Permissions { get; }

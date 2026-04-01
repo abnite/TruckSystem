@@ -8,6 +8,7 @@ using TruckSystem.Application.Interfaces;
 using TruckSystem.Application.UnitOfWork;
 using TruckSystem.Infrastructure.Helpers;
 using TruckSystem.Infrastructure.Persistence;
+using TruckSystem.Infrastructure.Persistence.Conbis;
 using TruckSystem.Infrastructure.Services.Implementation;
 using TruckSystem.Infrastructure.UnitOfWork;
 
@@ -30,6 +31,18 @@ public static class ServiceInjection
         });
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+
+        // Conbis (read-only MySQL external database)
+        services.AddDbContext<ConbisDbContext>(options =>
+        {
+            var connStr = configuration.GetConnectionString("ConbisDB")
+                ?? throw new InvalidOperationException("ConbisDB connection string is not configured.");
+            options.UseMySql(connStr, ServerVersion.AutoDetect(connStr), mysql =>
+            {
+                mysql.CommandTimeout(60);
+            });
+        });
+        services.AddScoped<IConbisService, ConbisService>();
 
         // HTTP Context
         services.AddHttpContextAccessor();

@@ -18,6 +18,9 @@ public interface IUnitOfWork : IDisposable
     IDriverService Drivers { get; }
     IReportService Reports { get; }
 
+    // Conbis External MySQL Read-Only Service
+    IConbisService Conbis { get; }
+
     // CentralLogin Access Control Services
     IModuleService Modules { get; }
     IComponentService Components { get; }
