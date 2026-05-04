@@ -38,11 +38,14 @@ namespace TruckSystem
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
+            services.AddHttpContextAccessor();
             services.Configure<TruckSystemAutoConfirmSettings>(Configuration.GetSection("TruckSystemAutoConfirmSettings"));
             services.AddDbContext<TruckDbContext>(o => o.UseSqlServer(Configuration.GetConnectionString("TruckDefault"), sqlServerOptions => sqlServerOptions.CommandTimeout(180)));
-            services.AddDbContext<ConbisproContext>(o => o.UseMySql(
-                Configuration.GetConnectionString("ConbisDB"),
-                ServerVersion.AutoDetect(Configuration.GetConnectionString("ConbisDB"))));
+
+            // Detect MySQL version once at startup so it is not re-detected on every request scope
+            var mysqlConnStr = Configuration.GetConnectionString("ConbisDB");
+            var mysqlVersion = new MySqlServerVersion(new Version(8, 0, 0));
+            services.AddDbContext<ConbisproContext>(o => o.UseMySql(mysqlConnStr, mysqlVersion));
             services.AddScoped<ITruckExitProcessor, TruckExitProcessor>();
             services.AddScoped<NetworkFileProcessor>();
             services.AddScoped<ITmsSettingsService, TmsSettingsService>();
