@@ -33,9 +33,9 @@ namespace TruckSystem.Controllers
     {
         private readonly TruckDbContext db;
         private readonly DataHelper myHelper;
-        private readonly IHostingEnvironment _environment;
+        private readonly IWebHostEnvironment _environment;
 
-        public PublicController(IHostingEnvironment environment,TruckDbContext db, DataHelper myHelper)
+        public PublicController(IWebHostEnvironment environment,TruckDbContext db, DataHelper myHelper)
         {
 
             this.db = db;

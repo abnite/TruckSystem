@@ -205,7 +205,8 @@ namespace TruckSystem.Conbis
             if (!optionsBuilder.IsConfigured)
             {
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. See http://go.microsoft.com/fwlink/?LinkId=723263 for guidance on storing connection strings.
-                optionsBuilder.UseMySql("Server=172.16.0.115;Port=3306;User=analyst;Password=GPhAC0nB15An@ly515;Database=Conbispro;persistsecurityinfo=True");
+                optionsBuilder.UseMySql("Server=172.16.0.115;Port=3306;User=analyst;Password=GPhAC0nB15An@ly515;Database=Conbispro;persistsecurityinfo=True",
+                    ServerVersion.AutoDetect("Server=172.16.0.115;Port=3306;User=analyst;Password=GPhAC0nB15An@ly515;Database=Conbispro;persistsecurityinfo=True"));
             }
         }
 
